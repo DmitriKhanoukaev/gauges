@@ -1,0 +1,656 @@
+{
+  "rows": [
+    {
+      "height": 0.36,
+      "items": [
+        {
+          "id": "speed",
+          "width_weight": 1.0,
+          "height": 1.0
+        },
+        {
+          "id": "rpm",
+          "width_weight": 1.0,
+          "height": 1.0
+        },
+        {
+          "id": "temperature",
+          "width_weight": 1.0,
+          "height": 1.0
+        },
+        {
+          "id": "oil_pressure",
+          "width_weight": 1.0,
+          "height": 1.0
+        },
+        {
+          "id": "voltage",
+          "width_weight": 1.0,
+          "height": 1.0
+        }
+      ]
+    },
+    {
+      "height": 0.3,
+      "items": [
+        {
+          "id": "left_tank",
+          "width_weight": 0.6,
+          "height": 1.0
+        },
+        {
+          "id": "right_tank",
+          "width_weight": 0.6,
+          "height": 1.0
+        },
+        {
+          "id": "roll",
+          "width_weight": 1.0,
+          "height": 1.0
+        },
+        {
+          "id": "pitch",
+          "width_weight": 1.0,
+          "height": 1.0
+        },
+        {
+          "id": "compass",
+          "width_weight": 1.0,
+          "height": 1.0
+        }
+      ]
+    },
+    {
+      "height": 0.34,
+      "items": [
+        {
+          "id": "tank_tape",
+          "width_weight": 0.5,
+          "height": 1.0
+        },
+        {
+          "id": "coolant_tape",
+          "width_weight": 0.5,
+          "height": 1.0
+        },
+        {
+          "id": "heading_tape",
+          "width_weight": 1.1,
+          "height": 1.0
+        },
+        {
+          "id": "coolant_drawn",
+          "width_weight": 0.5,
+          "height": 1.0
+        },
+        {
+          "id": "heading_drawn",
+          "width_weight": 1.2,
+          "height": 1.0
+        },
+        {
+          "id": "fuel_drawn",
+          "width_weight": 1.0,
+          "height": 1.0
+        }
+      ]
+    }
+  ],
+  "gauges": {
+    "speed": {
+      "type": "needle",
+      "dial_source": "speed_dial.png",
+      "min_value": 0,
+      "max_value": 220,
+      "zero_angle": 135,
+      "degrees_per_unit": 1.227273,
+      "stretch": true,
+      "animation_duration": 0.3,
+      "label_format": "[b]{0:.0f}[/b]",
+      "label_pos_shift": [
+        0,
+        -0.3
+      ]
+    },
+    "rpm": {
+      "type": "needle",
+      "dial_source": "rpm_dial.png",
+      "min_value": 0,
+      "max_value": 8,
+      "zero_angle": 135,
+      "degrees_per_unit": 33.75,
+      "stretch": true,
+      "animation_duration": 0.3,
+      "label_format": "[b]{0:.1f}[/b]",
+      "label_pos_shift": [
+        0,
+        -0.3
+      ]
+    },
+    "temperature": {
+      "type": "needle",
+      "dial_source": "coolant_dial.png",
+      "needle_source": "needle_white.png",
+      "orientation": "top",
+      "direction": "cw",
+      "zero_angle": 90,
+      "degrees_per_unit": 1.5,
+      "min_value": 0,
+      "max_value": 120,
+      "needle_ranges": [
+        [
+          null,
+          30.0,
+          "needle_red.png"
+        ],
+        [
+          90.0,
+          null,
+          "needle_red.png"
+        ]
+      ],
+      "label_format": "[b]{0:.0f}[/b]",
+      "label_pos_shift": [
+        0,
+        -0.38
+      ]
+    },
+    "oil_pressure": {
+      "type": "needle",
+      "dial_source": "oil_dial.png",
+      "needle_source": "needle_white.png",
+      "orientation": "top",
+      "direction": "cw",
+      "zero_angle": 90,
+      "degrees_per_unit": 30,
+      "min_value": 0,
+      "max_value": 6,
+      "needle_ranges": [
+        [
+          null,
+          1.5,
+          "needle_red.png"
+        ],
+        [
+          4.5,
+          null,
+          "needle_red.png"
+        ]
+      ],
+      "label_format": "[b]{0:.1f}[/b]",
+      "label_pos_shift": [
+        0,
+        -0.38
+      ]
+    },
+    "voltage": {
+      "type": "needle",
+      "dial_source": "voltage_dial.png",
+      "needle_source": "needle_white.png",
+      "orientation": "top",
+      "direction": "cw",
+      "zero_angle": 270,
+      "degrees_per_unit": 22.5,
+      "min_value": 8,
+      "max_value": 16,
+      "needle_ranges": [
+        [
+          null,
+          10.0,
+          "needle_red.png"
+        ],
+        [
+          14.0,
+          null,
+          "needle_red.png"
+        ]
+      ],
+      "label_format": "[b]{0:.1f}[/b]",
+      "label_pos_shift": [
+        0,
+        -0.38
+      ]
+    },
+    "left_tank": {
+      "type": "needle",
+      "dial_source": "tank_left_dial.png",
+      "needle_source": "needle_white.png",
+      "orientation": "left",
+      "direction": "cw",
+      "zero_angle": 180,
+      "degrees_per_unit": 1.8,
+      "min_value": 0,
+      "max_value": 100,
+      "needle_ranges": [
+        [
+          null,
+          25.0,
+          "needle_red.png"
+        ],
+        [
+          75.0,
+          null,
+          "needle_red.png"
+        ]
+      ],
+      "anchor": "right",
+      "anchor_offset": [
+        -0.3526,
+        0
+      ],
+      "label_format": "[b]{0:.0f}[/b]",
+      "label_pos_shift": [
+        0.35,
+        0
+      ]
+    },
+    "right_tank": {
+      "type": "needle",
+      "dial_source": "tank_right_dial.png",
+      "needle_source": "needle_white.png",
+      "orientation": "right",
+      "direction": "ccw",
+      "zero_angle": -180,
+      "degrees_per_unit": 1.8,
+      "min_value": 0,
+      "max_value": 100,
+      "needle_ranges": [
+        [
+          null,
+          25.0,
+          "needle_red.png"
+        ],
+        [
+          75.0,
+          null,
+          "needle_red.png"
+        ]
+      ],
+      "anchor": "left",
+      "anchor_offset": [
+        0.3526,
+        0
+      ],
+      "label_format": "[b]{0:.0f}[/b]",
+      "label_pos_shift": [
+        -0.35,
+        0
+      ]
+    },
+    "roll": {
+      "type": "needle",
+      "dial_source": "roll_dial.png",
+      "needle_source": "roll_needle.png",
+      "orientation": "round",
+      "direction": "ccw",
+      "zero_angle": 0,
+      "degrees_per_unit": 1,
+      "min_value": -360,
+      "max_value": 360,
+      "label_format": "[b]{0:.0f}[/b]",
+      "label_pos_shift": [
+        0,
+        0
+      ]
+    },
+    "pitch": {
+      "type": "needle",
+      "dial_source": "pitch_dial.png",
+      "needle_source": "pitch_needle.png",
+      "orientation": "round",
+      "direction": "ccw",
+      "zero_angle": 0,
+      "degrees_per_unit": 1,
+      "min_value": -360,
+      "max_value": 360,
+      "label_format": "[b]{0:.0f}[/b]",
+      "label_pos_shift": [
+        0,
+        0
+      ]
+    },
+    "compass": {
+      "type": "needle",
+      "dial_source": "compass_dial.png",
+      "needle_source": "compass_needle.png",
+      "orientation": "round",
+      "direction": "ccw",
+      "zero_angle": 0,
+      "degrees_per_unit": 1,
+      "min_value": -360,
+      "max_value": 360,
+      "label_color": [
+        0.78,
+        1.0,
+        0.84,
+        1
+      ],
+      "label_format": "[b]{0:.0f}[/b]",
+      "label_pos_shift": [
+        0,
+        0
+      ]
+    },
+    "tank_tape": {
+      "type": "image_tape",
+      "source": "tank_tape.png",
+      "orientation": "vertical",
+      "scale_value_range": [
+        100,
+        0
+      ],
+      "scale_pixel_range": [
+        150,
+        450
+      ],
+      "min_value": 0,
+      "max_value": 100,
+      "pointer_source": "tank_index.png",
+      "pointer_ranges": [
+        [
+          null,
+          25.0,
+          "tank_index_alarm.png"
+        ],
+        [
+          75.0,
+          null,
+          "tank_index_alarm.png"
+        ]
+      ],
+      "stretch": true,
+      "animation_duration": 0.25,
+      "face_color": [
+        0.063,
+        0.071,
+        0.078,
+        1
+      ],
+      "label_font_size": 20,
+      "label_format": "[b]{0:.0f}[/b]",
+      "label_pos_shift": [
+        0,
+        -0.12
+      ]
+    },
+    "coolant_tape": {
+      "type": "image_tape",
+      "source": "coolant_tape.png",
+      "orientation": "vertical",
+      "scale_value_range": [
+        130,
+        0
+      ],
+      "scale_pixel_range": [
+        24,
+        804
+      ],
+      "min_value": 0,
+      "max_value": 130,
+      "pointer_color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "pointer_ranges": [
+        [
+          null,
+          32.5,
+          [
+            0.9,
+            0.2,
+            0.18,
+            1
+          ]
+        ],
+        [
+          97.5,
+          null,
+          [
+            0.9,
+            0.2,
+            0.18,
+            1
+          ]
+        ]
+      ],
+      "stretch": false,
+      "pointer_pos": 0.5,
+      "pointer_width": 3,
+      "animation_duration": 0.3,
+      "face_color": [
+        0.063,
+        0.071,
+        0.078,
+        1
+      ],
+      "label_format": "[b]{0:.0f}°[/b]",
+      "label_pos_shift": [
+        0.12,
+        0
+      ]
+    },
+    "heading_tape": {
+      "type": "image_tape",
+      "source": "heading_tape.png",
+      "orientation": "horizontal",
+      "scale_value_range": [
+        0,
+        360
+      ],
+      "scale_pixel_range": [
+        0,
+        1080
+      ],
+      "min_value": 0,
+      "max_value": 360,
+      "roll_over": true,
+      "pointer_source": "heading_index.png",
+      "stretch": true,
+      "animation_duration": 0.25,
+      "label_font_size": 44,
+      "label_background": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "label_format": "[b]{0:.0f}[/b]",
+      "label_pos_shift": [
+        0,
+        0.4
+      ]
+    },
+    "coolant_drawn": {
+      "type": "drawn_tape",
+      "orientation": "vertical",
+      "min_value": 0,
+      "max_value": 130,
+      "visible_span": 50,
+      "major_tick": 10,
+      "minor_tick": 2,
+      "bands": [
+        [
+          0,
+          60,
+          [
+            0,
+            0.56,
+            1,
+            1
+          ]
+        ],
+        [
+          60,
+          90,
+          [
+            0.18,
+            0.75,
+            0.29,
+            1
+          ]
+        ],
+        [
+          90,
+          100,
+          [
+            1,
+            0.82,
+            0.1,
+            1
+          ]
+        ],
+        [
+          100,
+          130,
+          [
+            0.9,
+            0.2,
+            0.18,
+            1
+          ]
+        ]
+      ],
+      "animation_duration": 0.3,
+      "pointer_color": [
+        1.0,
+        0.69,
+        0.0,
+        1.0
+      ],
+      "pointer_ranges": [
+        [
+          null,
+          32.5,
+          [
+            0.9,
+            0.2,
+            0.18,
+            1
+          ]
+        ],
+        [
+          97.5,
+          null,
+          [
+            0.9,
+            0.2,
+            0.18,
+            1
+          ]
+        ]
+      ],
+      "label_format": "[b]{0:.0f}°[/b]",
+      "label_pos_shift": [
+        0.12,
+        0
+      ]
+    },
+    "heading_drawn": {
+      "type": "drawn_tape",
+      "orientation": "horizontal",
+      "roll_over": true,
+      "min_value": 0,
+      "max_value": 360,
+      "visible_span": 150,
+      "major_tick": 30,
+      "minor_tick": 5,
+      "tick_labels": {
+        "0": "N",
+        "90": "E",
+        "180": "S",
+        "270": "W"
+      },
+      "animation_duration": 0.3,
+      "pointer_color": [
+        1.0,
+        0.69,
+        0.0,
+        1.0
+      ],
+      "pointer_ranges": [
+        [
+          null,
+          90.0,
+          [
+            0.9,
+            0.2,
+            0.18,
+            1
+          ]
+        ],
+        [
+          270.0,
+          null,
+          [
+            0.9,
+            0.2,
+            0.18,
+            1
+          ]
+        ]
+      ],
+      "label_format": "[b]{0:.0f}[/b]",
+      "label_pos_shift": [
+        0,
+        0
+      ]
+    },
+    "fuel_drawn": {
+      "type": "drawn_tape",
+      "orientation": "horizontal",
+      "tick_side": "top",
+      "min_value": 0,
+      "max_value": 100,
+      "visible_span": 60,
+      "major_tick": 10,
+      "minor_tick": 5,
+      "bands": [
+        [
+          0,
+          10,
+          [
+            0.9,
+            0.2,
+            0.18,
+            1
+          ]
+        ]
+      ],
+      "pointer_color": [
+        1.0,
+        0.69,
+        0.0,
+        1.0
+      ],
+      "pointer_ranges": [
+        [
+          null,
+          25.0,
+          [
+            0.9,
+            0.2,
+            0.18,
+            1
+          ]
+        ],
+        [
+          75.0,
+          null,
+          [
+            0.9,
+            0.2,
+            0.18,
+            1
+          ]
+        ]
+      ],
+      "label_format": "[b]{0:.0f} %[/b]",
+      "label_pos_shift": [
+        0,
+        0
+      ]
+    }
+  }
+}

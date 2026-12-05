@@ -1,0 +1,208 @@
+# kivy_garden.gauges
+
+Needle and moving-tape gauge widgets for [Kivy](https://kivy.org) dashboards and instrument panels.
+
+![The gauge demo](screenshot.png)
+
+| Widget | What it is |
+|---|---|
+| `NeedleGauge` | A needle turning over a dial image: a round dial or half of one. |
+| `ImageTapeGauge` | A moving tape: a strip image slides under a fixed pointer, like an aircraft speed tape or a compass heading tape. |
+| `DrawnTapeGauge` | A moving tape whose ticks, numbers and colour bands are drawn from properties. No artwork needed. |
+
+All three share the base `Gauge`: `value`, `min_value`, `max_value`, `roll_over`, a readout label, a background,
+an optional glide to a new value, a "look by value" (for example a red needle in an alarm range) and the
+`on_double_tap` event. One can replace another without changing the code that feeds the values.
+
+Every option is a Kivy property, so gauges can be made, bound and changed live from Python or from kv.
+
+## Install
+
+```
+pip install kivy_garden.gauges
+```
+
+Kivy 2.1 or newer. Tested with Kivy 2.3 on Windows; CI runs the tests on Linux, Windows and macOS.
+
+## Quick start
+
+```python
+from kivy.app import App
+from kivy.clock import Clock
+from kivy_garden.gauges import NeedleGauge
+
+
+class Demo(App):
+    def build(self):
+        self.gauge = NeedleGauge(stretch=True, animation_duration=0.3)
+        Clock.schedule_interval(self.tick, 1)
+        return self.gauge
+
+    def tick(self, dt):
+        self.gauge.value = (self.gauge.value + 17) % 100
+
+
+Demo().run()
+```
+
+Without images, `NeedleGauge` shows the 0..100 dial and the needle that ship with the package. Your own:
+
+```python
+NeedleGauge(dial_source="speed_dial.png", needle_source="needle.png",
+            min_value=0, max_value=220, zero_angle=135, degrees_per_unit=270 / 220,
+            needle_ranges=[(180, None, "needle_red.png")])
+```
+
+In kv (importing `kivy_garden.gauges` registers the classes):
+
+```
+BoxLayout:
+    NeedleGauge:
+        value: slider.value
+        stretch: True
+        label_format: "[b]{0:.0f} %[/b]"
+    DrawnTapeGauge:
+        orientation: "vertical"
+        min_value: 8
+        max_value: 16
+        value: slider.value / 100 * 8 + 8
+        visible_span: 3
+        major_tick: 1
+        minor_tick: 0.2
+        bands: [(8, 10, (0.9, 0.2, 0.18, 1)), (10, 14.8, (0.18, 0.75, 0.29, 1))]
+        label_format: "[b]{0:.1f} V[/b]"
+    Slider:
+        id: slider
+```
+
+React to a double-tap:
+
+```python
+gauge.bind(on_double_tap=lambda gauge: print("double-tap on", gauge.name))
+```
+
+## Properties
+
+### All gauges (`Gauge`)
+
+| Property | Default | Meaning |
+|---|---|---|
+| `value` | 0 | The value shown. Outside `min_value`..`max_value` the gauge stops at the end; the readout shows the true value. |
+| `min_value`, `max_value` | 0, 100 | The range of the scale. `max_value` must be above `min_value`. |
+| `roll_over` | False | The ends are the same point (a heading 0..360): values wrap instead of stopping. |
+| `animation_duration` | 0 | Seconds the gauge glides to a new value (`out_quad`). A roll-over gauge turns the short way. |
+| `display_value` | | Read only: the value shown right now (clamped or wrapped, animated). |
+| `show_label` | True | Show the value readout. |
+| `label_format` | `"[b]{0:.0f}[/b]"` | `str.format` of the readout, with markup. |
+| `label_font_size`, `label_color` | 18, white | Readout text. |
+| `label_background` | transparent (tapes: black 85 %) | Box behind the readout. |
+| `label_pos_shift` | (0, 0) | Shift of the readout, in units of the gauge's drawn width and height. |
+| `background_color` | transparent (drawn tape: dark grey) | Fills the whole widget, behind the gauge. |
+| `background_image` | `""` | Image stretched over the whole widget, over `background_color`. |
+| `double_tap_time` | 0.25 | Longest seconds between the taps of a double-tap. |
+| `name` | `""` | A free name, e.g. to tell gauges apart in one callback. |
+
+Event: `on_double_tap(gauge)`.
+
+### `NeedleGauge`
+
+| Property | Default | Meaning |
+|---|---|---|
+| `dial_source` | shipped dial | The dial (scale) image. |
+| `needle_source` | shipped needle | The needle image: pointing up, pivot in its middle (see [doc/artwork.md](doc/artwork.md)). |
+| `needle_ranges` | `[]` | `[(low, high, source), ...]`: another needle while `low <= value < high`. `None` is an open end. |
+| `orientation` | `"round"` | `round` (pivot in the centre) or the `left`/`right`/`top`/`bottom` half of a dial (pivot on the straight edge). |
+| `pivot_offset` | None | `(x, y)` pivot from the centre of the dial, in units of its drawn size. None: from `orientation`. |
+| `zero_angle` | 135 | Needle rotation at the value 0, degrees counter-clockwise from up. |
+| `degrees_per_unit` | 2.7 | Degrees per unit of the value. |
+| `direction` | `"cw"` | `cw` or `ccw`: the way the needle turns as the value grows. |
+| `stretch` | False | Scale the dial (and needle) to the largest size that fits; else native size, only shrunk to fit. |
+| `anchor` | `"center"` | Where the dial sits: `left`/`center`/`right`, `top`/`center`/`bottom`, or `"x-y"` like `"right-bottom"`. |
+| `anchor_offset` | (0, 0) | Extra shift of the dial, in fractions of its drawn size. It stays inside the widget. |
+
+The needle angle is `zero_angle - value * degrees_per_unit` (`cw`) or `zero_angle + value * degrees_per_unit` (`ccw`).
+
+### Tapes (`TapeGauge`, base of both tapes)
+
+| Property | Default | Meaning |
+|---|---|---|
+| `orientation` | `"horizontal"` | The scale moves left-right (`horizontal`) or up-down (`vertical`). |
+| `pointer_pos` | 0.5 | Place of the pointer along the tape: 0 = left/bottom, 1 = right/top. |
+| `pointer_color` | amber | Colour of the drawn pointer. |
+| `pointer_source` | `""` | An image used as the pointer instead; it is stretched over the face. |
+| `pointer_ranges` | `[]` | `[(low, high, look), ...]`; a look is a colour or an image path. |
+| `pointer_width` | 3 | Width of the drawn pointer line. |
+| `face_color` | transparent | Fills the face (the tape's window) behind the scale. |
+
+### `ImageTapeGauge`
+
+| Property | Default | Meaning |
+|---|---|---|
+| `source` | `""` | The strip image: wide for a horizontal tape, tall for a vertical one. |
+| `scale_value_range` | | `(value_a, value_b)` of two marks on the strip. |
+| `scale_pixel_range` | the strip ends | `(pixel_a, pixel_b)` of those marks, from the left (horizontal) or top (vertical) edge, as read in an image editor. |
+| `visible_span` | None | The value range shown. None keeps the strip's aspect ratio. With `stretch`: the least range shown. |
+| `stretch` | False | The strip fills the widget's thickness and the window its length. |
+
+With `roll_over`, the part from `min_value` to `max_value` repeats, so the strip must end as it starts.
+
+### `DrawnTapeGauge`
+
+| Property | Default | Meaning |
+|---|---|---|
+| `visible_span` | a third of the range | The value range shown along the widget. |
+| `major_tick`, `minor_tick` | 10, 2 | Numbered ticks on multiples of `major_tick`; plain ticks between (0: none). |
+| `major_tick_length`, `minor_tick_length` | 0.3, 0.15 | In units of the tape thickness. |
+| `tick_side` | bottom / left | Edge of the ticks: `bottom`/`top` (horizontal), `left`/`right` (vertical). |
+| `tick_color`, `tick_label_color` | white | Ticks and numbers. |
+| `tick_label_format` | `"{0:.0f}"` | Format of the numbers. |
+| `tick_labels` | `{}` | `{value: text}` replaces numbers, e.g. `{0: "N", 90: "E"}`. |
+| `tick_label_font_size` | None | None fits the numbers to the tape. |
+| `bands` | `[]` | `[(from, to, color), ...]` coloured ranges along the tick edge. |
+| `band_width` | 0.08 | In units of the tape thickness. |
+| `reverse` | False | Values grow to the left / downwards. |
+
+## Artwork
+
+How to draw dials, needles and strips that fit the properties: [doc/artwork.md](doc/artwork.md).
+`tools/make_art.py` generates the shipped dial and needle and the demo's speedometer and tachometer.
+
+## Demo
+
+```
+python examples/gauge_demo/main.py
+```
+
+Every kind of gauge on one screen: tap one to select it, change its properties with the controls or edit its
+JSON, sweep all values, save your layout. A gauge entry in `examples/gauge_demo/gauges.json` is the widget's
+`type` and its keyword arguments.
+
+## Performance
+
+The needle is turned with one canvas `Rotate`; tapes move texture coordinates or a mesh. Nothing is rebuilt
+when the value changes.
+
+`python tools/benchmark.py` runs the demo with all 16 gauges sweeping at 20 updates per second, the frame rate
+uncapped and Kivy's Monitor module on. On a Windows 11 desktop (Kivy 2.3.2, Python 3.14) it reported 101 to 282
+FPS (mean 115 to 200 over two runs), so well above 60 FPS.
+
+## Tests
+
+```
+pip install -e .[dev]
+python -m pytest
+python -m flake8
+```
+
+The tests open a hidden window (textures need a GL context). On a headless Linux machine run them under
+`xvfb-run`.
+
+## Credits
+
+`NeedleGauge` started from the `Gauge` widget of
+[kivy-garden/garden.gauge](https://github.com/kivy-garden/garden.gauge) by Julien Hautefeuille (MIT). Its
+idea of a needle image turned over a dial image is still the heart of it.
+
+## License
+
+MIT, see [LICENSE.txt](LICENSE.txt).

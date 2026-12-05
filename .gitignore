@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+dist-drafts/
+.pytest_cache/
+.venv/
+venv/
+doc/build/
+examples/gauge_demo/my_gauges.json
+examples/gauge_demo/my_gauges.json.tmp

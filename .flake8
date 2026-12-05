@@ -1,0 +1,5 @@
+[flake8]
+max-line-length = 99
+# E203: black puts a space before the colon of a complex slice
+extend-ignore = E203
+exclude = __pycache__,.git,build,dist,doc,*.egg-info,.venv,venv

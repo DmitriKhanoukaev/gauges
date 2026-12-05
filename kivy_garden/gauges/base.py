@@ -1,0 +1,276 @@
+"""
+Gauge base
+==========
+
+:class:`Gauge` holds what every gauge of this package has in common: the value
+and its range, the optional glide to a new value, the readout label, the
+background, the "look by value" ranges and the ``on_double_tap`` event.
+Subclasses draw the gauge itself.
+"""
+from kivy.animation import Animation
+from kivy.clock import Clock
+from kivy.core.image import Image as CoreImage
+from kivy.graphics import Color, Rectangle
+from kivy.logger import Logger
+from kivy.properties import (BooleanProperty, ColorProperty, ListProperty,
+                             NumericProperty, StringProperty)
+from kivy.resources import resource_find
+from kivy.uix.label import Label
+from kivy.uix.widget import Widget
+
+__all__ = ('Gauge', 'wrap', 'readout_value', 'shortest_target',
+           'select_look', 'load_texture')
+
+
+def wrap(value, lo, hi):
+    """`value` folded into ``lo..hi``, where `hi` is the same point as `lo`."""
+    return lo + (value - lo) % (hi - lo)
+
+
+def readout_value(value, lo, hi, roll_over):
+    """The number to show: the true value, or on a roll-over scale (a
+    heading) the point on the circle."""
+    if roll_over and hi > lo:
+        return round(wrap(value, lo, hi), 9) + 0.0
+    return value
+
+
+def shortest_target(current, target, lo, hi):
+    """The value nearest to `current` that equals `target` on the roll-over
+    scale ``lo..hi``. Animating to it turns the short way: from 350 to 10 it
+    passes 360 (= 0), not 180."""
+    span = hi - lo
+    delta = (target - current) % span
+    if delta > span / 2:
+        delta -= span
+    return current + delta
+
+
+def select_look(ranges, value, default):
+    """The look of the first ``(low, high, look)`` range with
+    ``low <= value < high``, else `default`. ``None`` is an open end."""
+    for low, high, look in ranges:
+        if (low is None or low <= value) and (high is None or value < high):
+            return look
+    return default
+
+
+def load_texture(source, owner=''):
+    """The texture of an image file (found with
+    :func:`kivy.resources.resource_find`), or None if it cannot be loaded."""
+    if not source:
+        return None
+    path = resource_find(source) or source
+    try:
+        return CoreImage(path).texture
+    except Exception as e:
+        Logger.warning(f'Gauges: {owner or "gauge"} cannot load '
+                       f'{source!r}: {e}')
+        return None
+
+
+class Gauge(Widget):
+    """Base class of the gauges. It does not draw a gauge by itself.
+
+    :Events:
+        `on_double_tap`
+            Fired when the gauge is tapped twice within
+            :attr:`double_tap_time`.
+    """
+
+    value = NumericProperty(0)
+    '''The value shown. It may be outside :attr:`min_value` ..
+    :attr:`max_value`: the gauge stops at the ends, the readout shows the true
+    value.'''
+
+    min_value = NumericProperty(0)
+    '''Lowest value of the scale.'''
+
+    max_value = NumericProperty(100)
+    '''Highest value of the scale. Must be above :attr:`min_value`.'''
+
+    roll_over = BooleanProperty(False)
+    '''If True, :attr:`min_value` and :attr:`max_value` are the same point
+    (a heading 0..360): values are wrapped instead of clamped.'''
+
+    display_value = NumericProperty(0)
+    '''The value the gauge shows right now: :attr:`value` clamped (or wrapped)
+    and animated. Read only.'''
+
+    animation_duration = NumericProperty(0)
+    '''Seconds the gauge glides to a new value. 0 jumps.'''
+
+    show_label = BooleanProperty(True)
+    '''Show the value readout.'''
+
+    label_format = StringProperty('[b]{0:.0f}[/b]')
+    '''Format of the readout (``str.format`` with the value, markup on).'''
+
+    label_font_size = NumericProperty(18)
+    '''Font size of the readout.'''
+
+    label_color = ColorProperty([1, 1, 1, 1])
+    '''Text colour of the readout.'''
+
+    label_background = ColorProperty([0, 0, 0, 0])
+    '''Colour of the box behind the readout.'''
+
+    label_pos_shift = ListProperty([0, 0])
+    '''Shift of the readout from its place, in units of the gauge's drawn
+    width and height.'''
+
+    background_color = ColorProperty([0, 0, 0, 0])
+    '''Colour filling the whole widget, behind the gauge.'''
+
+    background_image = StringProperty('')
+    '''Image stretched over the whole widget, on top of
+    :attr:`background_color`. Empty for none.'''
+
+    double_tap_time = NumericProperty(0.25)
+    '''Longest time in seconds between the taps of a double-tap.'''
+
+    name = StringProperty('')
+    '''Free name of the gauge, e.g. to tell gauges apart in a callback.'''
+
+    __events__ = ('on_double_tap',)
+
+    def __init__(self, **kwargs):
+        value_given = 'value' in kwargs
+        super().__init__(**kwargs)
+        if self.max_value <= self.min_value:
+            raise ValueError(
+                f'{type(self).__name__} needs max_value > min_value')
+        if not value_given:
+            self.value = min(max(self.value, self.min_value), self.max_value)
+        self._last_tap = None
+        self._trigger_layout = Clock.create_trigger(self._layout, -1)
+        with self.canvas.before:
+            self._background_color = Color(rgba=self.background_color)
+            self._background_rect = Rectangle()
+            self._background_image_color = Color(1, 1, 1, 0)
+            self._background_image_rect = Rectangle()
+        self._build()
+        # Added after the gauge's own drawing, so the readout is on top
+        self._label = Label(markup=True, size_hint=(None, None))
+        with self._label.canvas.before:
+            self._label_box_color = Color(rgba=self.label_background)
+            self._label_box = Rectangle()
+        self._label.bind(pos=self._layout_label_box,
+                         size=self._layout_label_box,
+                         texture_size=self._on_label_texture)
+        self._update_label_style()
+        self._update_show_label()
+        self._update_background_color()
+        self._load_background_image()
+        self.bind(pos=self._on_geometry, size=self._on_geometry,
+                  background_color=self._update_background_color,
+                  background_image=self._load_background_image,
+                  value=self._on_value, min_value=self._on_value,
+                  max_value=self._on_value, roll_over=self._on_value,
+                  display_value=self._on_display_value,
+                  show_label=self._update_show_label,
+                  label_format=self._update_label_text,
+                  label_font_size=self._update_label_style,
+                  label_color=self._update_label_style,
+                  label_background=self._update_label_style,
+                  label_pos_shift=self._trigger_layout)
+        self._on_value()
+        self._trigger_layout()
+
+    # --- to be made by subclasses ------------------------------------------
+
+    def _build(self):
+        """Adds the drawing of the gauge to the canvas."""
+
+    def _layout(self, *args):
+        """Places the drawing and the readout (``self._label``)."""
+        self._label.center = self.center
+
+    def _select_look(self):
+        """Applies the look that the ranges give for :attr:`value`."""
+
+    def _on_display_value(self, *args):
+        self._trigger_layout()
+
+    # --- value -------------------------------------------------------------
+
+    def _on_value(self, *args):
+        self._select_look()
+        self._update_label_text()
+        lo, hi = self.min_value, self.max_value
+        if hi <= lo:
+            return
+        if self.roll_over:
+            target = wrap(self.value, lo, hi)
+        else:
+            target = min(max(self.value, lo), hi)
+        Animation.cancel_all(self, 'display_value')
+        if self.animation_duration > 0:
+            if self.roll_over:
+                target = shortest_target(self.display_value, target, lo, hi)
+            Animation(display_value=target, d=self.animation_duration,
+                      t='out_quad').start(self)
+        else:
+            self.display_value = target
+
+    def _refresh_look(self, *args):
+        self._select_look()
+
+    # --- readout -----------------------------------------------------------
+
+    def _update_label_text(self, *args):
+        self._label.text = self.label_format.format(readout_value(
+            self.value, self.min_value, self.max_value, self.roll_over))
+
+    def _update_label_style(self, *args):
+        self._label.font_size = self.label_font_size
+        self._label.color = self.label_color
+        self._label_box_color.rgba = self.label_background
+
+    def _update_show_label(self, *args):
+        shown = self._label.parent is self
+        if self.show_label and not shown:
+            self.add_widget(self._label)
+        elif not self.show_label and shown:
+            self.remove_widget(self._label)
+
+    def _on_label_texture(self, label, texture_size):
+        label.size = (texture_size[0] + 12, texture_size[1] + 4)
+        self._trigger_layout()
+
+    def _layout_label_box(self, label, *args):
+        self._label_box.pos, self._label_box.size = label.pos, label.size
+
+    # --- background --------------------------------------------------------
+
+    def _on_geometry(self, *args):
+        for rect in (self._background_rect, self._background_image_rect):
+            rect.pos, rect.size = self.pos, self.size
+        self._trigger_layout()
+
+    def _update_background_color(self, *args):
+        self._background_color.rgba = self.background_color
+
+    def _load_background_image(self, *args):
+        texture = load_texture(self.background_image, self.name)
+        self._background_image_rect.texture = texture
+        self._background_image_color.a = 1 if texture is not None else 0
+        self._on_geometry()
+
+    # --- touch -------------------------------------------------------------
+
+    def on_touch_down(self, touch):
+        # Touches outside the gauge are neither handled nor consumed
+        if not self.collide_point(*touch.pos):
+            return False
+        now = Clock.get_boottime()
+        if self._last_tap is not None \
+                and now - self._last_tap <= self.double_tap_time:
+            self._last_tap = None
+            self.dispatch('on_double_tap')
+            return True
+        self._last_tap = now
+        return super().on_touch_down(touch)
+
+    def on_double_tap(self, *args):
+        pass

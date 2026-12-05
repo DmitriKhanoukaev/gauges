@@ -1,0 +1,7 @@
+include LICENSE.txt AUTHORS.txt CHANGELOG.md CONTRIBUTING.md README.md screenshot.png .flake8
+recursive-include kivy_garden/gauges/data *.png
+recursive-include tests *.py
+recursive-include examples *.py *.json *.png
+recursive-include tools *.py
+recursive-include doc *.md
+global-exclude __pycache__ *.py[cod] my_gauges.json
