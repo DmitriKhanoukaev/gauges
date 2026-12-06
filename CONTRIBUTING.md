@@ -28,8 +28,13 @@ python -m pip install -e .[dev]
 
 ## Releasing (maintainers)
 
+Releases go to PyPI by trusted publishing: the workflow `.github/workflows/publish.yml` uploads, and PyPI
+trusts it (set up once in the PyPI account under Publishing). No API token is needed.
+
 1. Set the version in `kivy_garden/gauges/_version.py` (e.g. `0.1.0`) and move "Unreleased" in
-   `CHANGELOG.md` to that version.
-2. Commit, then `git tag -a 0.1.0 -m "0.1.0"` and push the tag. CI builds the wheel and the sdist.
-3. `python -m build`, `python -m twine check dist/*`, `python -m twine upload dist/*`.
-4. Set the next version with `.dev0` (e.g. `0.1.1.dev0`).
+   `CHANGELOG.md` to that version. Commit, push, and wait until CI is green.
+2. On GitHub: Releases -> Draft a new release -> create the tag `0.1.0` (exactly the version) on `main`,
+   title `0.1.0`, the changelog section as the notes -> Publish release.
+3. The "Publish to PyPI" workflow checks that the tag is the version, builds the wheel and the sdist, uploads
+   them to PyPI and attaches them to the release.
+4. Set the next version with `.dev0` (e.g. `0.1.1.dev0`) and commit.
