@@ -111,7 +111,7 @@ def test_colours_are_read_as_hex_or_numbers_and_written_back():
 def test_an_edit_that_cannot_work_is_described():
     data = _shipped()
     item = {"id": "g", "width_weight": 1, "height": 1}
-    dial = data["gauges"]["temperature"]
+    dial = data["gauges"]["oil_pressure"]
     assert model.validate(item, dict(dial, orientation="sideways"), IMAGES)
     assert model.validate(item, dict(dial, dial_source="nothing.png"), IMAGES)
     assert model.validate(item, dict(dial, colour=[1, 1, 1, 1]), IMAGES)  # not a property

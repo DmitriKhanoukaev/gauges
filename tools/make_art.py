@@ -7,12 +7,20 @@ Writes:
     kivy_garden/gauges/data/dial.png, needle.png    the default NeedleGauge
     examples/gauge_demo/images/speed_dial.png       0..220 km/h, 270 degrees
     examples/gauge_demo/images/rpm_dial.png         0..8 x1000 rpm, 270 degrees
+    examples/gauge_demo/images/photo_needle.png     needle of coolant_photo_dial.png (below)
 
 Every round dial here sweeps 270 degrees clockwise from the lower left, so the
 needle needs ``zero_angle=135`` and ``degrees_per_unit=270 / (max - min)``.
 The needle image is as large as the dial with the pivot in its centre.
 Text is converted to paths with Kivy's bundled Roboto Bold, so the result does
 not depend on installed fonts.
+
+coolant_photo_dial.png is a 270 x 270 photo of a real coolant gauge (not made
+here). Its pivot is hidden under the dark cover, 63.4 px below the centre of
+the image: ``pivot_offset=(0.002, -0.235)``. The ticks (40..120) are 104 px from
+the pivot, at 0.853 degrees per unit, so ``zero_angle=69.8``. photo_needle.png
+is drawn at twice that size (540 x 540): it starts under the edge of the cover
+and its tip reaches into the ticks.
 """
 import importlib.util
 import math
@@ -131,6 +139,21 @@ def needle():
                f'<circle cx="{c}" cy="{c}" r="6" fill="{FACE}"/>')
 
 
+def photo_needle(side=540, start=86, tip=208, base=6, end=3):
+    """A slim white needle for the photo dial: from `start` to `tip` above the
+    centre (in pixels of a `side` x `side` image), with a soft shadow."""
+    c = side / 2
+    points = [(c - base, c - start), (c + base, c - start), (c + end, c - tip + end),
+              (c, c - tip), (c - end, c - tip + end)]
+    pts = ' '.join(f'{f(x)},{f(y)}' for x, y in points)
+    return svg('<defs><filter id="s" x="-50%" y="-10%" width="200%" height="120%">'
+               '<feGaussianBlur stdDeviation="3"/></filter></defs>'
+               f'<polygon points="{pts}" fill="#000" opacity="0.55" filter="url(#s)" '
+               f'transform="translate(2 3)"/>'
+               f'<polygon points="{pts}" fill="#f4f1ea" stroke="#9c9a94" stroke-width="1"/>',
+               size=side)
+
+
 def write(folder, name, content):
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, name)
@@ -147,5 +170,6 @@ if __name__ == '__main__':
     write(DEMO, 'speed_dial.png', round_dial(
         0, 220, 20, 5, 'km/h', bands=((0, 50, GREEN), (180, 220, RED)),
         font=18))
+    write(DEMO, 'photo_needle.png', photo_needle())
     write(DEMO, 'rpm_dial.png', round_dial(
         0, 8, 1, 0.25, 'x1000 rpm', bands=((6.5, 8, RED),)))

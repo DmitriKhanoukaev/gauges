@@ -179,14 +179,19 @@ Every kind of gauge on one screen: tap one to select it, change its properties w
 JSON, sweep all values, save your layout. A gauge entry in `examples/gauge_demo/gauges.json` is the widget's
 `type` and its keyword arguments.
 
+The demo's artwork shows both ways of drawing a gauge: flat vector dials and tapes, and photo-like ones. The
+coolant dial is a photo of a real gauge whose pivot is hidden under its cover (`pivot_offset`), and the coolant
+tape and ribbon are worn printed scales under an index overlay (`pointer_source`), with another overlay in the
+alarm range (`pointer_ranges`).
+
 ## Performance
 
 The needle is turned with one canvas `Rotate`; tapes move texture coordinates or a mesh. Nothing is rebuilt
 when the value changes.
 
-`python tools/benchmark.py` runs the demo with all 16 gauges sweeping at 20 updates per second, the frame rate
-uncapped and Kivy's Monitor module on. On a Windows 11 desktop (Kivy 2.3.2, Python 3.14) it reported 101 to 282
-FPS (mean 115 to 200 over two runs), so well above 60 FPS.
+`python tools/benchmark.py` runs the demo with all 17 gauges sweeping at 20 updates per second, the frame rate
+uncapped and Kivy's Monitor module on. On a Windows 11 desktop (Kivy 2.3.2, Python 3.14) it reported 101 to 268
+FPS (mean about 200 over three runs), so well above 60 FPS.
 
 ## Tests
 
@@ -199,11 +204,17 @@ python -m flake8
 The tests open a hidden window (textures need a GL context). On a headless Linux machine run them under
 `xvfb-run`.
 
-## Credits
+## Credits and history
 
 `NeedleGauge` started from the `Gauge` widget of
 [kivy-garden/garden.gauge](https://github.com/kivy-garden/garden.gauge) by Julien Hautefeuille (MIT). Its
 idea of a needle image turned over a dial image is still the heart of it.
+
+A few years ago that widget was copied into a car head unit project and developed there: half dials, anchors,
+needle images by value range, and later a rewrite with canvas instructions and Kivy properties. The tape
+gauges were added in the same project. garden.gauge is a legacy flower (installed with the old `garden` tool)
+that has not changed since 2017, so the result is published as a new pip package rather than as a fork. It is
+not maintained by the original author: please report problems in this repository.
 
 ## License
 

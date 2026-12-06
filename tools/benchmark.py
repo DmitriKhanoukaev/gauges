@@ -3,7 +3,8 @@
     python tools/benchmark.py [--seconds 10] [--screenshot screenshot.png]
 
 Kivy's Monitor module is switched on, so the FPS bar shows in the window too. The reported numbers
-are those of `Clock.get_fps()` (what the Monitor draws), sampled every 0.5 s after a warm-up.
+are those of `Clock.get_fps()` (what the Monitor draws), sampled once a second (how often Kivy
+updates it) after a warm-up.
 """
 import argparse
 import os
@@ -36,7 +37,7 @@ class BenchmarkApp(demo.GaugeDemoApp):
         Clock.schedule_once(self._start_sampling, WARM_UP)
 
     def _start_sampling(self, dt):
-        self._sampler = Clock.schedule_interval(self._sample, 0.5)
+        self._sampler = Clock.schedule_interval(self._sample, 1.0)
         Clock.schedule_once(self._finish, self.seconds)
 
     def _sample(self, dt):

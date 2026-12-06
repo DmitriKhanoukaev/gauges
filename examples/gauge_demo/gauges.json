@@ -1,7 +1,7 @@
 {
   "rows": [
     {
-      "height": 0.36,
+      "height": 0.32,
       "items": [
         {
           "id": "speed",
@@ -14,7 +14,7 @@
           "height": 1.0
         },
         {
-          "id": "temperature",
+          "id": "coolant_photo",
           "width_weight": 1.0,
           "height": 1.0
         },
@@ -31,7 +31,7 @@
       ]
     },
     {
-      "height": 0.3,
+      "height": 0.26,
       "items": [
         {
           "id": "left_tank",
@@ -61,7 +61,7 @@
       ]
     },
     {
-      "height": 0.34,
+      "height": 0.3,
       "items": [
         {
           "id": "tank_tape",
@@ -70,7 +70,7 @@
         },
         {
           "id": "coolant_tape",
-          "width_weight": 0.5,
+          "width_weight": 0.6,
           "height": 1.0
         },
         {
@@ -90,6 +90,16 @@
         },
         {
           "id": "fuel_drawn",
+          "width_weight": 1.0,
+          "height": 1.0
+        }
+      ]
+    },
+    {
+      "height": 0.12,
+      "items": [
+        {
+          "id": "coolant_ribbon",
           "width_weight": 1.0,
           "height": 1.0
         }
@@ -127,32 +137,33 @@
         -0.3
       ]
     },
-    "temperature": {
+    "coolant_photo": {
       "type": "needle",
-      "dial_source": "coolant_dial.png",
-      "needle_source": "needle_white.png",
-      "orientation": "top",
-      "direction": "cw",
-      "zero_angle": 90,
-      "degrees_per_unit": 1.5,
-      "min_value": 0,
-      "max_value": 120,
-      "needle_ranges": [
-        [
-          null,
-          30.0,
-          "needle_red.png"
-        ],
-        [
-          90.0,
-          null,
-          "needle_red.png"
-        ]
+      "dial_source": "coolant_photo_dial.png",
+      "needle_source": "photo_needle.png",
+      "orientation": "round",
+      "pivot_offset": [
+        0.002,
+        -0.235
       ],
-      "label_format": "[b]{0:.0f}[/b]",
+      "direction": "cw",
+      "zero_angle": 69.8,
+      "degrees_per_unit": 0.853,
+      "min_value": 40,
+      "max_value": 120,
+      "stretch": true,
+      "animation_duration": 0.4,
+      "label_format": "{0:.0f} °C",
       "label_pos_shift": [
         0,
-        -0.38
+        -0.33
+      ],
+      "label_font_size": 15,
+      "label_color": [
+        0.82,
+        0.82,
+        0.78,
+        1
       ]
     },
     "oil_pressure": {
@@ -378,56 +389,48 @@
       "source": "coolant_tape.png",
       "orientation": "vertical",
       "scale_value_range": [
-        130,
-        0
+        -30,
+        120
       ],
       "scale_pixel_range": [
-        24,
-        804
+        1230,
+        150
       ],
-      "min_value": 0,
-      "max_value": 130,
-      "pointer_color": [
-        1,
-        1,
-        1,
-        1
-      ],
+      "min_value": -30,
+      "max_value": 120,
+      "visible_span": 37,
+      "stretch": true,
+      "pointer_source": "coolant_index.png",
       "pointer_ranges": [
         [
+          100,
           null,
-          32.5,
-          [
-            0.9,
-            0.2,
-            0.18,
-            1
-          ]
-        ],
-        [
-          97.5,
-          null,
-          [
-            0.9,
-            0.2,
-            0.18,
-            1
-          ]
+          "coolant_index_alarm.png"
         ]
       ],
-      "stretch": false,
-      "pointer_pos": 0.5,
-      "pointer_width": 3,
-      "animation_duration": 0.3,
       "face_color": [
-        0.063,
+        0.067,
+        0.075,
         0.071,
-        0.078,
         1
       ],
-      "label_format": "[b]{0:.0f}°[/b]",
+      "label_color": [
+        0.894,
+        0.863,
+        0.722,
+        1
+      ],
+      "label_background": [
+        0.11,
+        0.08,
+        0.05,
+        0.92
+      ],
+      "label_font_size": 24,
+      "animation_duration": 0.25,
+      "label_format": "[b]{0:.0f}[/b]",
       "label_pos_shift": [
-        0.12,
+        -0.04,
         0
       ]
     },
@@ -651,6 +654,39 @@
         0,
         0
       ]
+    },
+    "coolant_ribbon": {
+      "type": "image_tape",
+      "source": "coolant_ribbon.png",
+      "orientation": "horizontal",
+      "scale_value_range": [
+        -30,
+        120
+      ],
+      "scale_pixel_range": [
+        40,
+        1960
+      ],
+      "min_value": -30,
+      "max_value": 120,
+      "visible_span": 40,
+      "stretch": true,
+      "pointer_source": "ribbon_index.png",
+      "pointer_ranges": [
+        [
+          100,
+          null,
+          "ribbon_index_alarm.png"
+        ]
+      ],
+      "face_color": [
+        0.067,
+        0.075,
+        0.071,
+        1
+      ],
+      "animation_duration": 0.25,
+      "show_label": false
     }
   }
 }
