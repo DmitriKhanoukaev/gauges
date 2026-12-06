@@ -26,10 +26,10 @@ dependencies = ["kivy>=2.1.0"]
 dev = ["pytest>=7", "flake8"]
 
 [project.urls]
-Homepage = "https://github.com/OWNER/gauges"
-Source = "https://github.com/OWNER/gauges"
-"Bug Reports" = "https://github.com/OWNER/gauges/issues"
-Changelog = "https://github.com/OWNER/gauges/blob/master/CHANGELOG.md"
+Homepage = "https://github.com/DmitriKhanoukaev/gauges"
+Source = "https://github.com/DmitriKhanoukaev/gauges"
+"Bug Reports" = "https://github.com/DmitriKhanoukaev/gauges/issues"
+Changelog = "https://github.com/DmitriKhanoukaev/gauges/blob/main/CHANGELOG.md"
 
 [tool.setuptools.dynamic]
 version = { attr = "kivy_garden.gauges._version.__version__" }

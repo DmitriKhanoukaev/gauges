@@ -1,8 +1,10 @@
 # kivy_garden.gauges
 
+[![CI](https://github.com/DmitriKhanoukaev/gauges/actions/workflows/ci.yml/badge.svg)](https://github.com/DmitriKhanoukaev/gauges/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/kivy_garden.gauges.svg)](https://pypi.org/project/kivy_garden.gauges/)
+
 Needle and moving-tape gauge widgets for [Kivy](https://kivy.org) dashboards and instrument panels.
 
-![The gauge demo](screenshot.png)
+![The gauge demo](https://raw.githubusercontent.com/DmitriKhanoukaev/gauges/main/screenshot.png)
 
 | Widget | What it is |
 |---|---|
@@ -109,7 +111,7 @@ Event: `on_double_tap(gauge)`.
 | Property | Default | Meaning |
 |---|---|---|
 | `dial_source` | shipped dial | The dial (scale) image. |
-| `needle_source` | shipped needle | The needle image: pointing up, pivot in its middle (see [doc/artwork.md](doc/artwork.md)). |
+| `needle_source` | shipped needle | The needle image: pointing up, pivot in its middle (see [doc/artwork.md](https://github.com/DmitriKhanoukaev/gauges/blob/main/doc/artwork.md)). |
 | `needle_ranges` | `[]` | `[(low, high, source), ...]`: another needle while `low <= value < high`. `None` is an open end. |
 | `orientation` | `"round"` | `round` (pivot in the centre) or the `left`/`right`/`top`/`bottom` half of a dial (pivot on the straight edge). |
 | `pivot_offset` | None | `(x, y)` pivot from the centre of the dial, in units of its drawn size. None: from `orientation`. |
@@ -164,7 +166,7 @@ With `roll_over`, the part from `min_value` to `max_value` repeats, so the strip
 
 ## Artwork
 
-How to draw dials, needles and strips that fit the properties: [doc/artwork.md](doc/artwork.md).
+How to draw dials, needles and strips that fit the properties: [doc/artwork.md](https://github.com/DmitriKhanoukaev/gauges/blob/main/doc/artwork.md).
 `tools/make_art.py` generates the shipped dial and needle and the demo's speedometer and tachometer.
 
 ## Demo
@@ -205,4 +207,4 @@ idea of a needle image turned over a dial image is still the heart of it.
 
 ## License
 
-MIT, see [LICENSE.txt](LICENSE.txt).
+MIT, see [LICENSE.txt](https://github.com/DmitriKhanoukaev/gauges/blob/main/LICENSE.txt).

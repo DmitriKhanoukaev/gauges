@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-06
+
+First release.
+
 ### Added
 - `NeedleGauge`: a needle image turned over a dial image (round or half dials), with anchor and stretch
   placement, a pivot per orientation or set freely, and needle images by value range. Ships with a default

@@ -5,7 +5,7 @@ Thank you for helping! Bug reports, ideas and pull requests are welcome.
 ## Set up
 
 ```
-git clone https://github.com/OWNER/gauges.git
+git clone https://github.com/DmitriKhanoukaev/gauges.git
 cd gauges
 python -m pip install -e .[dev]
 ```
