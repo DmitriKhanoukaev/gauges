@@ -24,7 +24,8 @@ Every option is a Kivy property, so gauges can be made, bound and changed live f
 pip install kivy_garden.gauges
 ```
 
-Kivy 2.1 or newer. Tested with Kivy 2.3 on Windows; CI runs the tests on Linux, Windows and macOS.
+Kivy 2.1 or newer. Tested with Kivy 2.3 on Windows; CI runs the tests on Linux and Windows, and the tests
+that need no window on macOS.
 
 ## Quick start
 
@@ -202,7 +203,8 @@ python -m flake8
 ```
 
 The tests open a hidden window (textures need a GL context). On a headless Linux machine run them under
-`xvfb-run`.
+`xvfb-run`. Where no OpenGL window can be created at all (the macOS machines of GitHub Actions have no GPU),
+the widget tests are skipped and only the pure helper tests run.
 
 ## Credits and history
 

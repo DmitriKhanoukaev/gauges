@@ -16,6 +16,9 @@ def window():
     """A (hidden) window: textures and text need its GL context. On a headless Linux run the
     tests under Xvfb (xvfb-run)."""
     from kivy.core.window import Window
+    if Window is None:
+        # e.g. the macOS machines of GitHub Actions: no GPU, so no OpenGL context
+        pytest.skip("no OpenGL window can be created on this machine")
     return Window
 
 
