@@ -142,3 +142,56 @@ def test_animation_glides_to_the_new_value(window):
     gauge.animation_duration = 0
     gauge.value = 30
     assert gauge.display_value == 30
+
+
+def _drawn(**kwargs):
+    options = dict(orientation="vertical", size_hint=(None, None), size=(300, 200), pos=(0, 0))
+    options.update(kwargs)
+    gauge = DrawnTapeGauge(**options)
+    gauge._layout()
+    return gauge
+
+
+def test_a_thinner_tape_is_placed_across_itself_by_the_anchor(window):
+    assert _drawn()._face_rect == (0, 0, 300, 200)  # default: the whole widget
+    assert _drawn(thickness=60)._face_rect == (120, 0, 60, 200)
+    assert _drawn(thickness=60, anchor="right")._face_rect == (240, 0, 60, 200)
+    assert _drawn(thickness=60, anchor="left-top")._face_rect == (0, 0, 60, 200)
+    # Along the tape the face always takes the whole length: "top" changes nothing
+    assert _drawn(thickness=60, anchor="top")._face_rect == (120, 0, 60, 200)
+    # The offset is a fraction of the face, and the face stays inside the widget
+    shifted = _drawn(thickness=60, anchor="right", anchor_offset=(-0.5, 0))
+    assert shifted._face_rect == (210, 0, 60, 200)
+    pushed_out = _drawn(thickness=60, anchor="right", anchor_offset=(1, 0))
+    assert pushed_out._face_rect == (240, 0, 60, 200)
+    assert _drawn(thickness=500)._face_rect == (0, 0, 300, 200)
+
+
+def test_a_horizontal_tape_is_moved_up_or_down(window):
+    gauge = _drawn(orientation="horizontal", size=(300, 200), thickness=50, anchor="bottom")
+    assert gauge._face_rect == (0, 0, 300, 50)
+    gauge.anchor = "top"
+    gauge._layout()
+    assert gauge._face_rect == (0, 150, 300, 50)
+
+
+def test_pointer_readout_and_face_colour_follow_the_placed_face(window):
+    gauge = _drawn(thickness=60, anchor="right", face_color=(0, 0, 1, 1), value=50)
+    assert tuple(gauge._face_fill.pos) == (240, 0) and tuple(gauge._face_fill.size) == (60, 200)
+    assert gauge._label.center_x == 270
+    assert tuple(gauge._pointer_line.size)[0] == 60
+
+
+def test_thickness_limits_the_room_of_a_stretched_strip(window):
+    # A vertical 320 x 320 strip: stretched into 160 px instead of the 400 px of the widget
+    gauge = _image_tape(size=(400, 640), orientation="vertical", stretch=True, thickness=160,
+                        anchor="left")
+    assert gauge._face_rect == (0, 0, 160, 640)
+    gauge.thickness = None
+    gauge._layout()
+    assert gauge._face_rect == (0, 0, 400, 640)
+
+
+def test_a_wrong_tape_anchor_fails_at_once(window):
+    with pytest.raises(ValueError):
+        DrawnTapeGauge(anchor="middle")

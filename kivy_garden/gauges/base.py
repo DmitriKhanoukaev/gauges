@@ -19,7 +19,40 @@ from kivy.uix.label import Label
 from kivy.uix.widget import Widget
 
 __all__ = ('Gauge', 'wrap', 'readout_value', 'shortest_target',
-           'select_look', 'load_texture')
+           'select_look', 'load_texture', 'anchor_fractions', 'image_shift')
+
+_ANCHOR_X = {'left': 0.0, 'center': 0.5, 'right': 1.0}
+_ANCHOR_Y = {'bottom': 0.0, 'center': 0.5, 'top': 1.0}
+
+
+def anchor_fractions(anchor):
+    """(fx, fy): place of the drawn gauge in its box, 0 = left/bottom,
+    1 = right/top. `anchor` is left/center/right, top/center/bottom or
+    ``"x-y"`` (e.g. ``"right-bottom"``)."""
+    fx = fy = 0.5
+    parts = anchor.split('-') if isinstance(anchor, str) else []
+    if not 1 <= len(parts) <= 2:
+        raise ValueError(f'wrong anchor {anchor!r}')
+    for part in parts:
+        if part in _ANCHOR_X and part != 'center':
+            fx = _ANCHOR_X[part]
+        elif part in _ANCHOR_Y and part != 'center':
+            fy = _ANCHOR_Y[part]
+        elif part != 'center':
+            raise ValueError(f'wrong anchor {anchor!r}')
+    return fx, fy
+
+
+def image_shift(box_size, drawn_size, anchor='center', offset=(0, 0)):
+    """Shift (dx, dy) of the drawn gauge from the centred position, for the
+    anchor and the offset. The offset is in fractions of the drawn size (y
+    up). The drawing always stays inside the box."""
+    shift = []
+    for axis, fraction in enumerate(anchor_fractions(anchor)):
+        room = max(box_size[axis] - drawn_size[axis], 0)
+        wanted = room * fraction + offset[axis] * drawn_size[axis]
+        shift.append(min(max(wanted, 0), room) - room / 2)
+    return tuple(shift)
 
 
 def wrap(value, lo, hi):
@@ -126,6 +159,17 @@ class Gauge(Widget):
     '''Image stretched over the whole widget, on top of
     :attr:`background_color`. Empty for none.'''
 
+    anchor = StringProperty('center')
+    '''Where the gauge sits in the widget when it is smaller than it:
+    left/center/right, top/center/bottom or ``"x-y"`` (e.g.
+    ``"right-bottom"``). A tape fills its length, so only the part across it
+    counts (left/right for a vertical tape, top/bottom for a horizontal one).
+    '''
+
+    anchor_offset = ListProperty([0, 0])
+    '''Extra ``(dx, dy)`` shift of the gauge, in fractions of its drawn size
+    (y up). The gauge is kept inside the widget.'''
+
     double_tap_time = NumericProperty(0.25)
     '''Longest time in seconds between the taps of a double-tap.'''
 
@@ -142,6 +186,8 @@ class Gauge(Widget):
                 f'{type(self).__name__} needs max_value > min_value')
         if not value_given:
             self.value = min(max(self.value, self.min_value), self.max_value)
+        anchor_fractions(self.anchor)  # a wrong value fails at once
+        self._bad_anchor = None
         self._last_tap = None
         self._trigger_layout = Clock.create_trigger(self._layout, -1)
         with self.canvas.before:
@@ -173,9 +219,25 @@ class Gauge(Widget):
                   label_font_size=self._update_label_style,
                   label_color=self._update_label_style,
                   label_background=self._update_label_style,
-                  label_pos_shift=self._trigger_layout)
+                  label_pos_shift=self._trigger_layout,
+                  anchor=self._trigger_layout,
+                  anchor_offset=self._trigger_layout)
         self._on_value()
         self._trigger_layout()
+
+    def _anchor_shift(self, drawn_size):
+        """Shift of a drawing of `drawn_size` from the centre of the widget,
+        by :attr:`anchor` and :attr:`anchor_offset`. A wrong anchor set at run
+        time is logged once and centres the drawing."""
+        try:
+            return image_shift(self.size, drawn_size, self.anchor,
+                               self.anchor_offset)
+        except ValueError:
+            if self._bad_anchor != self.anchor:
+                self._bad_anchor = self.anchor
+                Logger.warning(f'Gauges: {self.name or type(self).__name__} '
+                               f'has a wrong anchor {self.anchor!r}, centred')
+            return 0.0, 0.0
 
     # --- to be made by subclasses ------------------------------------------
 

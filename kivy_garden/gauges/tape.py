@@ -131,6 +131,15 @@ class TapeGauge(Gauge):
     '''Colour filling only the face, behind the scale (seen past its
     ends).'''
 
+    thickness = NumericProperty(None, allownone=True)
+    '''Room the tape takes across itself, in pixels: its width when vertical,
+    its height when horizontal. None (default): the whole widget. A thinner
+    tape leaves room beside it, where
+    :attr:`~kivy_garden.gauges.Gauge.anchor` and
+    :attr:`~kivy_garden.gauges.Gauge.anchor_offset` place it. For an
+    :class:`ImageTapeGauge` at the size it was drawn, give the strip's
+    thickness in pixels.'''
+
     label_background = ColorProperty([0, 0, 0, 0.85])
 
     def _build(self):
@@ -144,6 +153,7 @@ class TapeGauge(Gauge):
         self._build_pointer()
         self._build_scale()
         self.bind(orientation=self._trigger_layout,
+                  thickness=self._trigger_layout,
                   pointer_pos=self._trigger_layout,
                   pointer_width=self._trigger_layout,
                   face_color=self._update_face_color,
@@ -160,9 +170,32 @@ class TapeGauge(Gauge):
     # --- geometry: t runs along the tape from its left/bottom end, c across
     # it, both in the face ---------------------------------------------------
 
+    def _room(self):
+        """(length, thickness) the face may take: the widget's length, and its
+        thickness or :attr:`thickness` if that is less."""
+        if self.orientation == 'horizontal':
+            length, across = self.width, self.height
+        else:
+            length, across = self.height, self.width
+        if self.thickness is not None:
+            across = min(across, max(self.thickness, 0))
+        return length, across
+
+    def _place_face(self, length, across):
+        """(x, y, width, height) of a face `length` long and `across` thick,
+        placed in the widget by the anchor. It always takes the whole length,
+        so the anchor only moves it across the tape."""
+        if self.orientation == 'horizontal':
+            w, h = length, across
+        else:
+            w, h = across, length
+        dx, dy = self._anchor_shift((w, h))
+        return (self.x + (self.width - w) / 2 + dx,
+                self.y + (self.height - h) / 2 + dy, w, h)
+
     def _face(self):
-        """(x, y, width, height) of the face: the whole widget."""
-        return self.x, self.y, self.width, self.height
+        """(x, y, width, height) of the face: the room of :meth:`_room`."""
+        return self._place_face(*self._room())
 
     def _stroke_scale(self):
         """Factor for line widths given in pixels (the pointer width)."""
@@ -274,7 +307,9 @@ class ImageTapeGauge(TapeGauge):
     and the face takes the whole length: the window shows as much scale as
     fits. :attr:`visible_span` is then the minimum range shown: if filling the
     thickness would show less, the strip is scaled down and the face is
-    centred across the widget. Pointer and readout move and scale with the
+    thinner than the widget. :attr:`~TapeGauge.thickness` limits the room the
+    strip may fill. A face thinner than the widget is placed across it by the
+    anchor (centred by default). Pointer and readout move and scale with the
     face.
     """
 
@@ -294,8 +329,8 @@ class ImageTapeGauge(TapeGauge):
     :attr:`stretch`). None keeps the aspect ratio of the strip.'''
 
     stretch = BooleanProperty(False)
-    '''True: the strip fills the widget's thickness and the window its
-    length.'''
+    '''True: the strip fills the widget's thickness (or
+    :attr:`~TapeGauge.thickness`) and the window its length.'''
 
     def _build_scale(self):
         self._pieces = []
@@ -345,18 +380,13 @@ class ImageTapeGauge(TapeGauge):
     def _face(self):
         if not self.stretch or self._texture is None:
             return super()._face()
-        horizontal = self.orientation == 'horizontal'
-        length, thick = ((self.width, self.height) if horizontal
-                         else (self.height, self.width))
+        length, room = self._room()
         min_length = None
         if self.visible_span:
             min_length = self.visible_span * abs(self._px_per_unit)
         across = self._strip_thickness * stretch_zoom(
-            thick, length, self._strip_thickness, min_length)
-        offset = (thick - across) / 2
-        if horizontal:
-            return self.x, self.y + offset, self.width, across
-        return self.x + offset, self.y, across, self.height
+            room, length, self._strip_thickness, min_length)
+        return self._place_face(length, across)
 
     def _stroke_scale(self):
         if not self.stretch or self._texture is None:

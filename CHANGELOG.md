@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
+### Added
+- `thickness` for the tapes: the room a tape takes across itself. A tape thinner than its widget leaves room
+  beside it, for example to keep it close to a neighbouring gauge or to show the background.
+- `anchor` and `anchor_offset` now work for the tapes too: they place a thinner tape across itself (left or
+  right for a vertical tape, top or bottom for a horizontal one).
+
+### Changed
+- `anchor`, `anchor_offset`, `anchor_fractions` and `image_shift` moved from `NeedleGauge` and `needle.py` to
+  the base `Gauge` and `base.py`. They are still importable from `needle.py`, and the defaults draw exactly
+  as in 0.1.0.
+
 ## [0.1.0] - 2026-12-06
 
 First release.

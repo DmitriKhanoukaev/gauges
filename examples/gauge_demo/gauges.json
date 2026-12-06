@@ -65,7 +65,7 @@
       "items": [
         {
           "id": "tank_tape",
-          "width_weight": 0.5,
+          "width_weight": 0.8,
           "height": 1.0
         },
         {
@@ -80,7 +80,7 @@
         },
         {
           "id": "coolant_drawn",
-          "width_weight": 0.5,
+          "width_weight": 0.8,
           "height": 1.0
         },
         {
@@ -382,7 +382,9 @@
       "label_pos_shift": [
         0,
         -0.12
-      ]
+      ],
+      "thickness": 72,
+      "anchor": "right"
     },
     "coolant_tape": {
       "type": "image_tape",
@@ -548,7 +550,9 @@
       "label_pos_shift": [
         0.12,
         0
-      ]
+      ],
+      "thickness": 56,
+      "anchor": "left"
     },
     "heading_drawn": {
       "type": "drawn_tape",

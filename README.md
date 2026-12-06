@@ -104,6 +104,8 @@ gauge.bind(on_double_tap=lambda gauge: print("double-tap on", gauge.name))
 | `background_image` | `""` | Image stretched over the whole widget, over `background_color`. |
 | `double_tap_time` | 0.25 | Longest seconds between the taps of a double-tap. |
 | `name` | `""` | A free name, e.g. to tell gauges apart in one callback. |
+| `anchor` | `"center"` | Where the gauge sits when it is smaller than the widget: `left`/`center`/`right`, `top`/`center`/`bottom`, or `"x-y"` like `"right-bottom"`. A tape only moves across itself. |
+| `anchor_offset` | (0, 0) | Extra shift, in fractions of the gauge's drawn size. The gauge stays inside the widget. |
 
 Event: `on_double_tap(gauge)`.
 
@@ -120,8 +122,6 @@ Event: `on_double_tap(gauge)`.
 | `degrees_per_unit` | 2.7 | Degrees per unit of the value. |
 | `direction` | `"cw"` | `cw` or `ccw`: the way the needle turns as the value grows. |
 | `stretch` | False | Scale the dial (and needle) to the largest size that fits; else native size, only shrunk to fit. |
-| `anchor` | `"center"` | Where the dial sits: `left`/`center`/`right`, `top`/`center`/`bottom`, or `"x-y"` like `"right-bottom"`. |
-| `anchor_offset` | (0, 0) | Extra shift of the dial, in fractions of its drawn size. It stays inside the widget. |
 
 The needle angle is `zero_angle - value * degrees_per_unit` (`cw`) or `zero_angle + value * degrees_per_unit` (`ccw`).
 
@@ -136,6 +136,7 @@ The needle angle is `zero_angle - value * degrees_per_unit` (`cw`) or `zero_angl
 | `pointer_ranges` | `[]` | `[(low, high, look), ...]`; a look is a colour or an image path. |
 | `pointer_width` | 3 | Width of the drawn pointer line. |
 | `face_color` | transparent | Fills the face (the tape's window) behind the scale. |
+| `thickness` | None | Room the tape takes across itself, in pixels (its width when vertical). None fills the widget. A thinner tape leaves room beside it, where `anchor` places it, e.g. close to a neighbouring gauge. |
 
 ### `ImageTapeGauge`
 
@@ -148,6 +149,8 @@ The needle angle is `zero_angle - value * degrees_per_unit` (`cw`) or `zero_angl
 | `stretch` | False | The strip fills the widget's thickness and the window its length. |
 
 With `roll_over`, the part from `min_value` to `max_value` repeats, so the strip must end as it starts.
+To show a strip at the thickness it was drawn, set `thickness` to its width (vertical) or height (horizontal)
+in pixels; `anchor` and `anchor_offset` then place it in the widget.
 
 ### `DrawnTapeGauge`
 
@@ -183,7 +186,8 @@ JSON, sweep all values, save your layout. A gauge entry in `examples/gauge_demo/
 The demo's artwork shows both ways of drawing a gauge: flat vector dials and tapes, and photo-like ones. The
 coolant dial is a photo of a real gauge whose pivot is hidden under its cover (`pivot_offset`), and the coolant
 tape and ribbon are worn printed scales under an index overlay (`pointer_source`), with another overlay in the
-alarm range (`pointer_ranges`).
+alarm range (`pointer_ranges`). The fuel tape and the drawn coolant tape are thinner than their cells (`thickness`)
+and sit against a neighbour (`anchor`).
 
 ## Performance
 

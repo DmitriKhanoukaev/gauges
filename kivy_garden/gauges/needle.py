@@ -15,11 +15,11 @@ Hautefeuille (MIT license).
 import os
 
 from kivy.graphics import Color, PopMatrix, PushMatrix, Rectangle, Rotate
-from kivy.logger import Logger
 from kivy.properties import (BooleanProperty, ListProperty, NumericProperty,
                              ObjectProperty, OptionProperty, StringProperty)
 
-from .base import Gauge, load_texture, select_look
+from .base import (Gauge, anchor_fractions, image_shift, load_texture,
+                   select_look)
 
 __all__ = ('NeedleGauge', 'anchor_fractions', 'image_shift', 'fit_size',
            'needle_angle', 'PIVOTS')
@@ -38,39 +38,6 @@ PIVOTS = {
     'top': (0, -0.5),
     'bottom': (0, 0.5),
 }
-
-_ANCHOR_X = {'left': 0.0, 'center': 0.5, 'right': 1.0}
-_ANCHOR_Y = {'bottom': 0.0, 'center': 0.5, 'top': 1.0}
-
-
-def anchor_fractions(anchor):
-    """(fx, fy): place of the drawn image in its box, 0 = left/bottom,
-    1 = right/top. `anchor` is left/center/right, top/center/bottom or
-    ``"x-y"`` (e.g. ``"right-bottom"``)."""
-    fx = fy = 0.5
-    parts = anchor.split('-') if isinstance(anchor, str) else []
-    if not 1 <= len(parts) <= 2:
-        raise ValueError(f'wrong anchor {anchor!r}')
-    for part in parts:
-        if part in _ANCHOR_X and part != 'center':
-            fx = _ANCHOR_X[part]
-        elif part in _ANCHOR_Y and part != 'center':
-            fy = _ANCHOR_Y[part]
-        elif part != 'center':
-            raise ValueError(f'wrong anchor {anchor!r}')
-    return fx, fy
-
-
-def image_shift(box_size, drawn_size, anchor='center', offset=(0, 0)):
-    """Shift (dx, dy) of the drawn image from the centred position, for the
-    anchor and the offset. The offset is in fractions of the drawn size (y
-    up). The image always stays inside the box."""
-    shift = []
-    for axis, fraction in enumerate(anchor_fractions(anchor)):
-        room = max(box_size[axis] - drawn_size[axis], 0)
-        wanted = room * fraction + offset[axis] * drawn_size[axis]
-        shift.append(min(max(wanted, 0), room) - room / 2)
-    return tuple(shift)
 
 
 def fit_size(image_size, box_size, stretch):
@@ -140,20 +107,10 @@ class NeedleGauge(Gauge):
     widget. False: drawn at its native size, only shrunk when it does not
     fit. The needle is scaled with it.'''
 
-    anchor = StringProperty('center')
-    '''Where the dial sits in the widget: left/center/right,
-    top/center/bottom or ``"x-y"`` (e.g. ``"right-bottom"``).'''
-
-    anchor_offset = ListProperty([0, 0])
-    '''Extra ``(dx, dy)`` shift of the dial, in fractions of its drawn size
-    (y up). The dial is kept inside the widget.'''
-
     def _build(self):
-        anchor_fractions(self.anchor)  # a wrong value fails at once
         self._dial_texture = None
         self._needle_texture = None
         self._needle_file = None
-        self._bad_anchor = None
         with self.canvas:
             Color(1, 1, 1, 1)
             self._dial_rect = Rectangle(size=(0, 0))
@@ -168,8 +125,6 @@ class NeedleGauge(Gauge):
                   orientation=self._trigger_layout,
                   pivot_offset=self._trigger_layout,
                   stretch=self._trigger_layout,
-                  anchor=self._trigger_layout,
-                  anchor_offset=self._trigger_layout,
                   zero_angle=self._turn,
                   degrees_per_unit=self._turn,
                   direction=self._turn)
@@ -197,22 +152,11 @@ class NeedleGauge(Gauge):
     def _on_display_value(self, *args):
         self._turn()
 
-    def _shift(self, dial):
-        try:
-            return image_shift(self.size, dial, self.anchor,
-                               self.anchor_offset)
-        except ValueError:
-            if self._bad_anchor != self.anchor:
-                self._bad_anchor = self.anchor
-                Logger.warning(f'Gauges: {self.name or "NeedleGauge"} has a '
-                               f'wrong anchor {self.anchor!r}, centred')
-            return 0.0, 0.0
-
     def _layout(self, *args):
         dial = (0.0, 0.0)
         if self._dial_texture is not None:
             dial = fit_size(self._dial_texture.size, self.size, self.stretch)
-        shift_x, shift_y = self._shift(dial)
+        shift_x, shift_y = self._anchor_shift(dial)
         cx, cy = self.center_x + shift_x, self.center_y + shift_y
         self._dial_rect.pos = (cx - dial[0] / 2, cy - dial[1] / 2)
         self._dial_rect.size = dial

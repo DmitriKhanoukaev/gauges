@@ -210,17 +210,28 @@ FIELDS = [
         step=0.01,
     ),
     F("stretch", "stretch", "bool", (NEEDLE, IMAGE_TAPE), optional=True, default=False),
-    F("anchor", "anchor", "choice", (NEEDLE,), optional=True, default="center", choices=ANCHORS),
+    F("anchor", "anchor", "choice", ALL, optional=True, default="center", choices=ANCHORS),
     F(
         "anchor_offset",
         "anchor offset",
         "pair",
-        (NEEDLE,),
+        ALL,
         optional=True,
         default=[0, 0],
         lo=-1,
         hi=1,
         step=0.01,
+    ),
+    F(
+        "thickness",
+        "thickness (px across)",
+        "number",
+        TAPES,
+        optional=True,
+        default=80,
+        lo=1,
+        hi=1000,
+        step=1,
     ),
     # image tape
     F(
@@ -586,6 +597,8 @@ def validate(item, entry, images_dir):
             problems.append("scale_pixel_range needs two different pixels")
     if kind in TAPES and entry.get("visible_span") is not None and entry["visible_span"] <= 0:
         problems.append("visible_span must be above 0")
+    if kind in TAPES and entry.get("thickness") is not None and entry["thickness"] <= 0:
+        problems.append("thickness must be above 0")
     if kind == DRAWN_TAPE:
         if entry.get("major_tick", 10) <= 0:
             problems.append("major_tick must be above 0")
