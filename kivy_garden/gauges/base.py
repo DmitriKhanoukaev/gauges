@@ -19,7 +19,15 @@ from kivy.uix.label import Label
 from kivy.uix.widget import Widget
 
 __all__ = ('Gauge', 'wrap', 'readout_value', 'shortest_target',
-           'select_look', 'load_texture', 'anchor_fractions', 'image_shift')
+           'select_look', 'load_texture', 'anchor_fractions', 'image_shift',
+           'font_path')
+
+
+def font_path(name):
+    """The font of `name`: a font Kivy knows or the path of a font file; empty
+    gives Kivy's default font."""
+    return name or 'Roboto'
+
 
 _ANCHOR_X = {'left': 0.0, 'center': 0.5, 'right': 1.0}
 _ANCHOR_Y = {'bottom': 0.0, 'center': 0.5, 'top': 1.0}
@@ -130,6 +138,13 @@ class Gauge(Widget):
     '''The value the gauge shows right now: :attr:`value` clamped (or wrapped)
     and animated. Read only.'''
 
+    face_box = ListProperty([0, 0, 0, 0])
+    '''``[x, y, width, height]`` of the drawn gauge (the dial image, or the
+    face of a tape) in the coordinates of the widget's parent, as placed by
+    :attr:`stretch`, :attr:`anchor` and :attr:`anchor_offset`. It may be
+    smaller than the widget. Bind to it to place something over the gauge.
+    Read only.'''
+
     animation_duration = NumericProperty(0)
     '''Seconds the gauge glides to a new value. 0 jumps.'''
 
@@ -141,6 +156,10 @@ class Gauge(Widget):
 
     label_font_size = NumericProperty(18)
     '''Font size of the readout.'''
+
+    label_font_name = StringProperty('')
+    '''Font of the readout: empty for Kivy's default, a font Kivy knows, or
+    the path of a font file.'''
 
     label_color = ColorProperty([1, 1, 1, 1])
     '''Text colour of the readout.'''
@@ -217,6 +236,7 @@ class Gauge(Widget):
                   show_label=self._update_show_label,
                   label_format=self._update_label_text,
                   label_font_size=self._update_label_style,
+                  label_font_name=self._update_label_style,
                   label_color=self._update_label_style,
                   label_background=self._update_label_style,
                   label_pos_shift=self._trigger_layout,
@@ -245,7 +265,9 @@ class Gauge(Widget):
         """Adds the drawing of the gauge to the canvas."""
 
     def _layout(self, *args):
-        """Places the drawing and the readout (``self._label``)."""
+        """Places the drawing and the readout (``self._label``), and sets
+        :attr:`face_box`."""
+        self.face_box = [self.x, self.y, self.width, self.height]
         self._label.center = self.center
 
     def _select_look(self):
@@ -286,6 +308,7 @@ class Gauge(Widget):
 
     def _update_label_style(self, *args):
         self._label.font_size = self.label_font_size
+        self._label.font_name = font_path(self.label_font_name)
         self._label.color = self.label_color
         self._label_box_color.rgba = self.label_background
 

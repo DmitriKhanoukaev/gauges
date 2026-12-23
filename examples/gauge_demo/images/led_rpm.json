@@ -1,0 +1,58 @@
+{
+  "design_size": [
+    100,
+    100
+  ],
+  "min_value": 0,
+  "max_value": 8000,
+  "pictures": {
+    "map": "led_rpm_map.png",
+    "lit": "led_rpm_lit.png",
+    "off": "led_rpm_off.png",
+    "bleed": 6
+  },
+  "chains": [
+    {
+      "name": "rpm",
+      "key": [
+        255,
+        255,
+        255
+      ],
+      "count": 30,
+      "mode": "fill",
+      "order": {
+        "by": "angle",
+        "center": [
+          50,
+          50
+        ],
+        "start_angle": -135
+      }
+    },
+    {
+      "name": "alert",
+      "key": [
+        255,
+        0,
+        0
+      ],
+      "on": [
+        6500,
+        null
+      ]
+    },
+    {
+      "name": "ok",
+      "key": [
+        0,
+        255,
+        0
+      ],
+      "on": [
+        null,
+        6500
+      ]
+    }
+  ]
+}

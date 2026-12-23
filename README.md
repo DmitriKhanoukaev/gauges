@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/DmitriKhanoukaev/gauges/actions/workflows/ci.yml/badge.svg)](https://github.com/DmitriKhanoukaev/gauges/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/kivy_garden.gauges.svg)](https://pypi.org/project/kivy_garden.gauges/)
 
-Needle and moving-tape gauge widgets for [Kivy](https://kivy.org) dashboards and instrument panels.
+Needle, moving-tape and LED gauge widgets for [Kivy](https://kivy.org) dashboards and instrument panels.
 
 ![The gauge demo](https://raw.githubusercontent.com/DmitriKhanoukaev/gauges/main/screenshot.png)
 
@@ -11,8 +11,9 @@ Needle and moving-tape gauge widgets for [Kivy](https://kivy.org) dashboards and
 | `NeedleGauge` | A needle turning over a dial image: a round dial or half of one. |
 | `ImageTapeGauge` | A moving tape: a strip image slides under a fixed pointer, like an aircraft speed tape or a compass heading tape. |
 | `DrawnTapeGauge` | A moving tape whose ticks, numbers and colour bands are drawn from properties. No artwork needed. |
+| `LedGauge` | Fixed LED segments (an arc of them) that light up by the value, as on an electronic dashboard, with the value in drawn seven-segment digits if wanted. No artwork needed. |
 
-All three share the base `Gauge`: `value`, `min_value`, `max_value`, `roll_over`, a readout label, a background,
+All of them share the base `Gauge`: `value`, `min_value`, `max_value`, `roll_over`, a readout label, a background,
 an optional glide to a new value, a "look by value" (for example a red needle in an alarm range) and the
 `on_double_tap` event. One can replace another without changing the code that feeds the values.
 
@@ -95,9 +96,11 @@ gauge.bind(on_double_tap=lambda gauge: print("double-tap on", gauge.name))
 | `roll_over` | False | The ends are the same point (a heading 0..360): values wrap instead of stopping. |
 | `animation_duration` | 0 | Seconds the gauge glides to a new value (`out_quad`). A roll-over gauge turns the short way. |
 | `display_value` | | Read only: the value shown right now (clamped or wrapped, animated). |
+| `face_box` | | Read only: `[x, y, width, height]` of the drawn dial or tape face, in the parent's coordinates. Bind to it to place something over the gauge. |
 | `show_label` | True | Show the value readout. |
 | `label_format` | `"[b]{0:.0f}[/b]"` | `str.format` of the readout, with markup. |
 | `label_font_size`, `label_color` | 18, white | Readout text. |
+| `label_font_name` | `""` | Font of the readout: a font Kivy knows or the path of a font file; empty is Kivy's default. |
 | `label_background` | transparent (tapes: black 85 %) | Box behind the readout. |
 | `label_pos_shift` | (0, 0) | Shift of the readout, in units of the gauge's drawn width and height. |
 | `background_color` | transparent (drawn tape: dark grey) | Fills the whole widget, behind the gauge. |
@@ -168,10 +171,57 @@ in pixels; `anchor` and `anchor_offset` then place it in the widget.
 | `band_width` | 0.08 | In units of the tape thickness. |
 | `reverse` | False | Values grow to the left / downwards. |
 
+### `LedGauge`
+
+Everything is drawn in a **design box** of `design_size` units (x right, y up), which is scaled into the widget
+keeping its aspect ratio (or `stretch`ed) and placed by `anchor` and `anchor_offset`, like a dial picture.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `design_size` | (100, 100) | Width and height of the design box. |
+| `segments` | an arc of 24 | The description of the segments, see below. |
+| `color` | green | Colour of a segment that no band holds. |
+| `bands` | `[]` | `[(from, to, color), ...]` in value units: a segment takes the colour of the band that holds its threshold. Colours never change with the value. |
+| `mode` | `"fill"` | `fill`: every segment up to the value is lit. `dot`: only the segment that holds the value. |
+| `show_off_segments` | True | Draw the off segments dimly, so the scale can be read. |
+| `off_opacity` | 0.15 | Opacity of an off segment in its own colour. |
+| `off_color` | `[]` | One colour for every off segment instead (e.g. grey). |
+| `digits` | `{}` | The value in seven-segment digits, see below. With digits, the readout text is not shown. |
+| `face_image` | `""` | Background picture of the design box (it may have transparent parts). |
+| `face_color` | transparent | Background colour of the design box when there is no picture. Neither: the gauge is transparent. |
+| `texts` | `[]` | Fixed texts in the design box, see below. |
+| `stretch` | False | Stretch the design box over the widget. |
+| `lit` | | Read only: which segments are lit, a list of booleans. |
+
+**Segments.** Today one layout, an arc:
+
+```json
+{"layout": "arc", "count": 32, "center": [50, 50], "start_angle": -135, "end_angle": 100,
+ "inner": 33, "outer": 40, "outer_end": 48, "gap": 0.25, "shape": "wedge"}
+```
+
+`count` segments around `center` from `start_angle` to `end_angle` (degrees clockwise from the top; the low
+values at the start). `inner`/`outer` are the radii at the start, `inner_end`/`outer_end` (optional) at the end,
+so the ring can widen along the arc. `gap` is the empty part of each step. `shape` is `wedge` (sides along the
+radius) or `block` (parallel sides). The steps split `min_value`..`max_value` evenly, and a segment lights when the
+value reaches the middle of its step.
+
+**Digits.** `{"count": 4, "box": [x, y, width, height], "decimals": 0, "thickness": 0.16, "slant": 0, "spacing": 0.25,
+"color": [r, g, b, a]}`: `count` cells in `box`, the value aligned to the right with `decimals` decimals. The
+digits are drawn segments, not a font, and their unlit segments have the off look of the gauge. A value that does
+not fit shows `-` in every cell. `color` defaults to `label_color`.
+
+**Texts.** `[{"text": "RPM", "pos": [50, 33], "font_size": 7, "color": [r, g, b, a], "font_name": "", "bold": false}, ...]`:
+`pos` is the centre of the text; instead, `anchor` (`left-top` ... `right-bottom`) puts it inside that corner or
+edge, moved by `offset` `[dx, dy]`. Positions and `font_size` are in design units, so texts scale with the gauge.
+
+The geometry is in `kivy_garden.gauges.led_geometry`, plain Python that can be used without a window.
+
 ## Artwork
 
 How to draw dials, needles and strips that fit the properties: [doc/artwork.md](https://github.com/DmitriKhanoukaev/gauges/blob/main/doc/artwork.md).
 `tools/make_art.py` generates the shipped dial and needle and the demo's speedometer and tachometer.
+Planned: an LED gauge drawn as pictures, see [doc/led-pictures.md](https://github.com/DmitriKhanoukaev/gauges/blob/main/doc/led-pictures.md).
 
 ## Demo
 
@@ -187,7 +237,8 @@ The demo's artwork shows both ways of drawing a gauge: flat vector dials and tap
 coolant dial is a photo of a real gauge whose pivot is hidden under its cover (`pivot_offset`), and the coolant
 tape and ribbon are worn printed scales under an index overlay (`pointer_source`), with another overlay in the
 alarm range (`pointer_ranges`). The fuel tape and the drawn coolant tape are thinner than their cells (`thickness`)
-and sit against a neighbour (`anchor`).
+and sit against a neighbour (`anchor`). The last row has LED gauges: a rev arc that widens, with digits; a thin
+speed arc with a red zone; a coolant gauge that lights one block (`dot`); and a fuel ring of blocks.
 
 ## Performance
 

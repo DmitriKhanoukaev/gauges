@@ -152,6 +152,10 @@ def _drawn(**kwargs):
     return gauge
 
 
+def test_face_box_is_the_face_of_the_tape(window):
+    assert _drawn(thickness=60, anchor="right").face_box == [240, 0, 60, 200]
+
+
 def test_a_thinner_tape_is_placed_across_itself_by_the_anchor(window):
     assert _drawn()._face_rect == (0, 0, 300, 200)  # default: the whole widget
     assert _drawn(thickness=60)._face_rect == (120, 0, 60, 200)

@@ -225,6 +225,7 @@ class TapeGauge(Gauge):
 
     def _layout(self, *args):
         self._face_rect = self._face()
+        self.face_box = list(self._face_rect)
         self._face_fill.pos = self._face_rect[:2]
         self._face_fill.size = self._face_rect[2:]
         length, thick = self._axis()

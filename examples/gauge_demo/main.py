@@ -3,8 +3,8 @@ editor.
 
     python examples/gauge_demo/main.py
 
-Left:   rows of gauges (needle dials, image tapes, drawn tapes). Tap a gauge to select it, tap it
-        twice to see its `on_double_tap` event.
+Left:   rows of gauges (needle dials, image tapes, drawn tapes, LED gauges). Tap a gauge to
+        select it, tap it twice to see its `on_double_tap` event.
 Middle: controls for the properties of the selected gauge (anchor, offsets, scale, pointer,
         colours, size in the row). Every change is applied at once and its neighbours reflow.
 Right:  the JSON of the selected gauge. Edit it and press Apply. Save writes `my_gauges.json` next
@@ -50,7 +50,7 @@ from kivy.uix.togglebutton import ToggleButton  # noqa: E402
 from kivy.uix.widget import Widget  # noqa: E402
 
 import demo_model as model  # noqa: E402
-from kivy_garden.gauges import DrawnTapeGauge, ImageTapeGauge, NeedleGauge  # noqa: E402
+from kivy_garden.gauges import DrawnTapeGauge, ImageTapeGauge, LedGauge, NeedleGauge  # noqa: E402
 
 IMAGES_DIR = os.path.join(HERE, "images")
 SHIPPED = os.path.join(HERE, "gauges.json")
@@ -61,6 +61,7 @@ CLASSES = {
     model.NEEDLE: NeedleGauge,
     model.IMAGE_TAPE: ImageTapeGauge,
     model.DRAWN_TAPE: DrawnTapeGauge,
+    model.LED: LedGauge,
 }
 
 

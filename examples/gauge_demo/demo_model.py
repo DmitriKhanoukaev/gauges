@@ -1,11 +1,11 @@
 """The model of the gauge demo: the gauge definitions, what the controls can change in them, and
 checking an edit. Pure Python, no Kivy, so it can be tested. The window is in main.py.
 
-A gauge definition is an object with a `type` (`needle`, `image_tape` or `drawn_tape`) and the
-properties of that widget, by their names in kivy_garden.gauges. Image properties (`*_source`,
-`background_image` and image looks in `*_ranges`) name files in the demo's `images/` folder. In
-JSON, `null` is an open end of a range. A cell of the layout (`item`) says how much room the gauge
-gets in its row.
+A gauge definition is an object with a `type` (`needle`, `image_tape`, `drawn_tape` or `led`)
+and the properties of that widget, by their names in kivy_garden.gauges. Image properties
+(`*_source`, `background_image`, `face_image` and image looks in `*_ranges`) name files in the
+demo's `images/` folder. In JSON, `null` is an open end of a range. A cell of the layout (`item`)
+says how much room the gauge gets in its row.
 """
 
 import copy
@@ -14,12 +14,20 @@ import math
 import os
 import re
 
+from kivy_garden.gauges.led import check_texts
+from kivy_garden.gauges.led_geometry import SHAPES, check_digits, check_segments
+
 MISSING = object()
-NEEDLE, IMAGE_TAPE, DRAWN_TAPE = "needle", "image_tape", "drawn_tape"
-KINDS = (NEEDLE, IMAGE_TAPE, DRAWN_TAPE)
+NEEDLE, IMAGE_TAPE, DRAWN_TAPE, LED = "needle", "image_tape", "drawn_tape", "led"
+KINDS = (NEEDLE, IMAGE_TAPE, DRAWN_TAPE, LED)
 TAPES = (IMAGE_TAPE, DRAWN_TAPE)
 ROW_ITEM_KEYS = ("width_weight", "height")
-RANGE_KEYS = {NEEDLE: "needle_ranges", IMAGE_TAPE: "pointer_ranges", DRAWN_TAPE: "pointer_ranges"}
+RANGE_KEYS = {
+    NEEDLE: "needle_ranges",
+    IMAGE_TAPE: "pointer_ranges",
+    DRAWN_TAPE: "pointer_ranges",
+    LED: None,
+}
 REQUIRED = {IMAGE_TAPE: ("source", "scale_value_range")}
 TICK_SIDES = {"horizontal": ("bottom", "top"), "vertical": ("left", "right")}
 
@@ -141,6 +149,7 @@ ANCHORS = [
 
 
 def F(key, title, widget, kinds, optional=False, default=None, **options):
+    """A control. A dotted `key` ("segments.count") is a key inside an object of the entry."""
     return dict(
         key=tuple(key.split(".")),
         title=title,
@@ -197,7 +206,14 @@ FIELDS = [
     ),
     F("min_value", "min value", "number", ALL, lo=-1000, hi=1000, step=1),
     F("max_value", "max value", "number", ALL, lo=-1000, hi=1000, step=1),
-    F("roll_over", "roll over (circular)", "bool", ALL, optional=True, default=False),
+    F(
+        "roll_over",
+        "roll over (circular)",
+        "bool",
+        (NEEDLE,) + TAPES,
+        optional=True,
+        default=False,
+    ),
     F(
         "pivot_offset",
         "pivot offset",
@@ -209,7 +225,7 @@ FIELDS = [
         hi=1,
         step=0.01,
     ),
-    F("stretch", "stretch", "bool", (NEEDLE, IMAGE_TAPE), optional=True, default=False),
+    F("stretch", "stretch", "bool", (NEEDLE, IMAGE_TAPE, LED), optional=True, default=False),
     F("anchor", "anchor", "choice", ALL, optional=True, default="center", choices=ANCHORS),
     F(
         "anchor_offset",
@@ -404,8 +420,78 @@ FIELDS = [
     ),
     F("label_color", "readout colour", "rgba", ALL, optional=True, default=[1, 1, 1, 1]),
     F("label_background", "readout box", "rgba", ALL, optional=True, default=[0, 0, 0, 0.85]),
+    # LED gauge: the arc of segments and how they light (the digits and texts are in the JSON)
+    F("mode", "lit", "choice", (LED,), optional=True, default="fill", choices=["fill", "dot"]),
+    F("segments.count", "segments", "number", (LED,), lo=1, hi=120, step=1),
+    F("segments.start_angle", "start angle", "number", (LED,), lo=-360, hi=360, step=1),
+    F("segments.end_angle", "end angle", "number", (LED,), lo=-360, hi=360, step=1),
+    F("segments.inner", "inner radius", "number", (LED,), lo=0, hi=100, step=0.5),
+    F("segments.outer", "outer radius", "number", (LED,), lo=0, hi=100, step=0.5),
+    F(
+        "segments.inner_end",
+        "inner radius at the end",
+        "number",
+        (LED,),
+        optional=True,
+        default=36,
+        lo=0,
+        hi=100,
+        step=0.5,
+    ),
+    F(
+        "segments.outer_end",
+        "outer radius at the end",
+        "number",
+        (LED,),
+        optional=True,
+        default=48,
+        lo=0,
+        hi=100,
+        step=0.5,
+    ),
+    F(
+        "segments.gap",
+        "gap",
+        "number",
+        (LED,),
+        optional=True,
+        default=0.25,
+        lo=0,
+        hi=0.9,
+        step=0.01,
+    ),
+    F(
+        "segments.shape",
+        "shape",
+        "choice",
+        (LED,),
+        optional=True,
+        default="wedge",
+        choices=list(SHAPES),
+    ),
+    F("color", "segment colour", "rgba", (LED,), optional=True, default=[0.2, 1, 0.3, 1]),
+    F("show_off_segments", "show off segments", "bool", (LED,), optional=True, default=True),
+    F(
+        "off_opacity",
+        "off opacity",
+        "number",
+        (LED,),
+        optional=True,
+        default=0.15,
+        lo=0,
+        hi=1,
+        step=0.01,
+    ),
+    F("off_color", "off colour", "rgba", (LED,), optional=True, default=[0.25, 0.25, 0.25, 1]),
     # backgrounds
-    F("face_color", "face colour", "rgba", TAPES, optional=True, default=[0.06, 0.07, 0.08, 1]),
+    F(
+        "face_color",
+        "face colour",
+        "rgba",
+        TAPES + (LED,),
+        optional=True,
+        default=[0.06, 0.07, 0.08, 1],
+    ),
     F(
         "background_color",
         "background colour",
@@ -534,14 +620,25 @@ EXTRA = {
         "tick_label_color": "rgba",
     },
 }
+EXTRA[LED] = {
+    "segments": "segments",
+    "digits": "digits",
+    "texts": "texts",
+    "bands": "bands",
+    "design_size": "pair",
+    "face_image": "image",
+}
 COMMON_EXTRA = {"label_format": "text", "background_image": "image"}
+# Checks that give their own list of problems
+LISTED_CHECKS = {"segments": check_segments, "digits": check_digits, "texts": check_texts}
 
 
 def schema(kind):
     """{property: check name} of a kind."""
     result = {"type": "text"}
     for field in fields_for(kind):
-        result[field["key"][0]] = field["widget"]
+        if len(field["key"]) == 1:
+            result[field["key"][0]] = field["widget"]
     result.update(COMMON_EXTRA)
     result.update(EXTRA[kind])
     return result
@@ -575,6 +672,8 @@ def validate(item, entry, images_dir):
             field = next(f for f in fields_for(kind) if f["key"] == (key,))
             if value not in field["choices"]:
                 problems.append(f"{key} must be one of {field['choices']}")
+        elif check in LISTED_CHECKS:
+            problems.extend(LISTED_CHECKS[check](value))
         elif key != "type":
             ok, text = CHECKS[check]
             if not ok(value):

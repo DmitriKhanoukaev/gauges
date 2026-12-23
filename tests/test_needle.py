@@ -71,6 +71,14 @@ def test_the_anchor_places_the_dial_in_the_widget(window):
     assert tuple(gauge._dial_rect.pos) == (10, 20 + 40)
 
 
+def test_face_box_is_where_the_dial_is_drawn(window):
+    gauge = _gauge(anchor="right-top")
+    assert gauge.face_box == [10 + 320, 20 + 80, 320, 320]
+    gauge.stretch = True
+    gauge._layout()
+    assert gauge.face_box == [10 + 240, 20, 400, 400]
+
+
 def test_properties_change_the_gauge_live(window):
     gauge = _gauge(value=10)
     gauge.degrees_per_unit = 1

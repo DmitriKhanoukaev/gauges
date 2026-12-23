@@ -10,3 +10,4 @@ venv/
 doc/build/
 examples/gauge_demo/my_gauges.json
 examples/gauge_demo/my_gauges.json.tmp
+led_preview/

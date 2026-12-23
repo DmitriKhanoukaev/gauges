@@ -160,6 +160,7 @@ class NeedleGauge(Gauge):
         cx, cy = self.center_x + shift_x, self.center_y + shift_y
         self._dial_rect.pos = (cx - dial[0] / 2, cy - dial[1] / 2)
         self._dial_rect.size = dial
+        self.face_box = [cx - dial[0] / 2, cy - dial[1] / 2, dial[0], dial[1]]
 
         offset = self.pivot_offset
         if offset is None:

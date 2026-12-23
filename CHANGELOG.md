@@ -6,6 +6,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `face_box`: read only, `[x, y, width, height]` of the drawn gauge (the dial image or the tape's face) in the
+  parent's coordinates, as placed by `stretch`, `anchor` and `anchor_offset`. Bind to it to put a label or a lamp
+  over the gauge instead of over its whole widget.
+- `LedGauge`: fixed LED segments that light up by the value. The segments are described as data (`segments`: an
+  arc of `count` wedges or blocks between two angles and radii, which may widen along the arc), coloured by value
+  `bands`, lit in `fill` or `dot` mode; off segments are drawn dimly (`show_off_segments`, `off_opacity`,
+  `off_color`). The value may be shown in drawn seven-segment `digits`. A background picture or colour of the
+  design box (`face_image`, `face_color`) and fixed `texts` placed by position or anchor. The geometry is plain
+  Python in `led_geometry`.
+- `label_font_name`: the font of the readout of every gauge.
+- The demo has a row of LED gauges.
+- `doc/led-pictures.md`: how to draw an LED gauge as pictures (a map of the segments, a lit and an off picture),
+  for LED chains that are planned, not built yet. `examples/led_l_gauge/`: a kit with every picture such a gauge
+  needs (face, map, lit, off, touch map) and its description. `tools/led_pictures.py` checks pictures with a
+  prototype of the reading; `tools/make_led_example.py` draws the examples.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added
