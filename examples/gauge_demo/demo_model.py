@@ -14,12 +14,14 @@ import math
 import os
 import re
 
+from kivy_garden.gauges.counter import check_counter_format, counter_max
 from kivy_garden.gauges.led import check_texts
 from kivy_garden.gauges.led_geometry import SHAPES, check_chains, check_digits, check_segments
 
 MISSING = object()
 NEEDLE, IMAGE_TAPE, DRAWN_TAPE, LED = "needle", "image_tape", "drawn_tape", "led"
-KINDS = (NEEDLE, IMAGE_TAPE, DRAWN_TAPE, LED)
+COUNTER = "counter"
+KINDS = (NEEDLE, IMAGE_TAPE, DRAWN_TAPE, LED, COUNTER)
 TAPES = (IMAGE_TAPE, DRAWN_TAPE)
 ROW_ITEM_KEYS = ("width_weight", "height")
 RANGE_KEYS = {
@@ -27,6 +29,7 @@ RANGE_KEYS = {
     IMAGE_TAPE: "pointer_ranges",
     DRAWN_TAPE: "pointer_ranges",
     LED: None,
+    COUNTER: None,
 }
 REQUIRED = {IMAGE_TAPE: ("source", "scale_value_range")}
 TICK_SIDES = {"horizontal": ("bottom", "top"), "vertical": ("left", "right")}
@@ -204,13 +207,13 @@ FIELDS = [
         hi=60,
         step=0.05,
     ),
-    F("min_value", "min value", "number", ALL, lo=-1000, hi=1000, step=1),
-    F("max_value", "max value", "number", ALL, lo=-1000, hi=1000, step=1),
+    F("min_value", "min value", "number", (NEEDLE,) + TAPES + (LED,), lo=-1000, hi=1000, step=1),
+    F("max_value", "max value", "number", (NEEDLE,) + TAPES + (LED,), lo=-1000, hi=1000, step=1),
     F(
         "roll_over",
         "roll over (circular)",
         "bool",
-        (NEEDLE,) + TAPES,
+        (NEEDLE,) + TAPES + (COUNTER,),
         optional=True,
         default=False,
     ),
@@ -225,7 +228,9 @@ FIELDS = [
         hi=1,
         step=0.01,
     ),
-    F("stretch", "stretch", "bool", (NEEDLE, IMAGE_TAPE, LED), optional=True, default=False),
+    F("stretch", "stretch", "bool", (NEEDLE, IMAGE_TAPE, LED, COUNTER),
+      optional=True, default=False),
+    F("show_decimal", "show decimal point", "bool", (COUNTER,), optional=True, default=True),
     F("anchor", "anchor", "choice", ALL, optional=True, default="center", choices=ANCHORS),
     F(
         "anchor_offset",
@@ -628,6 +633,17 @@ EXTRA = {
         "tick_label_format": "text",
         "tick_label_color": "rgba",
     },
+    COUNTER: {
+        "digits": "number",
+        "decimals": "number",
+        "digit_source": "image",
+        "fraction_source": "image",
+        "decimal_source": "image",
+        "digit_font_name": "text",
+        "digit_color": "rgba",
+        "digit_background": "rgba",
+        "fraction_background": "rgba",
+    },
 }
 EXTRA[LED] = {
     "segments": "segments",
@@ -720,12 +736,18 @@ def validate(item, entry, images_dir):
     for key in REQUIRED.get(kind, ()):
         if key not in entry:
             problems.append(f"a {kind} needs {key}")
-    for key in ("min_value", "max_value"):
-        if key not in entry:
-            problems.append(f"{key} is needed")
+    if kind == COUNTER:
+        try:
+            check_counter_format(entry.get("digits", 6), entry.get("decimals", 0))
+        except ValueError as exc:
+            problems.append(str(exc))
+    else:
+        for key in ("min_value", "max_value"):
+            if key not in entry:
+                problems.append(f"{key} is needed")
     if problems:
         return problems
-    if entry["min_value"] >= entry["max_value"]:
+    if kind != COUNTER and entry["min_value"] >= entry["max_value"]:
         problems.append("min_value must be below max_value")
     if kind == IMAGE_TAPE:
         if entry["scale_value_range"][0] == entry["scale_value_range"][1]:
@@ -824,10 +846,24 @@ def parse_editor_text(text):
     return item, data["gauge"]
 
 
+def value_range(entry):
+    if kind_of(entry) == COUNTER:
+        return 0, counter_max(entry.get("digits", 6), entry.get("decimals", 0),
+                              entry.get("roll_over", False))
+    return entry.get("min_value", 0), entry.get("max_value", 100)
+
+
 def sweep_value(entry, t, phase=0.0):
     """A value that goes up and down the range of the gauge as `t` (seconds) goes on; a roll-over
     scale turns round."""
-    low, high = entry.get("min_value", 0), entry.get("max_value", 100)
+    low, high = value_range(entry)
+    if kind_of(entry) == COUNTER:
+        # Sweep a few digit pitches slowly enough to see the drums carry.
+        pitch = 10 ** -entry.get("decimals", 0)
+        if entry.get("roll_over"):
+            return (high + pitch * ((t * 2 + phase) % 8 - 4)) % high
+        centre = min(high, 10 * pitch)
+        return min(high, centre + 2 * pitch * math.sin(t + phase * math.tau))
     if entry.get("roll_over"):
         return low + (t * 20 + phase * (high - low)) % (high - low)
     return low + (high - low) * (0.5 + 0.5 * math.sin(t * 0.6 + phase * 6.28))

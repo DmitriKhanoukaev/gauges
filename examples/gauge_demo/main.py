@@ -3,7 +3,7 @@ editor.
 
     python examples/gauge_demo/main.py
 
-Left:   rows of gauges (needle dials, image tapes, drawn tapes, LED gauges). Tap a gauge to
+Left:   rows of gauges (needle dials, tapes, counters, LED gauges). Tap a gauge to
         select it, tap it twice to see its `on_double_tap` event.
 Middle: controls for the properties of the selected gauge (anchor, offsets, scale, pointer,
         colours, size in the row). Every change is applied at once and its neighbours reflow.
@@ -50,7 +50,9 @@ from kivy.uix.togglebutton import ToggleButton  # noqa: E402
 from kivy.uix.widget import Widget  # noqa: E402
 
 import demo_model as model  # noqa: E402
-from kivy_garden.gauges import DrawnTapeGauge, ImageTapeGauge, LedGauge, NeedleGauge  # noqa: E402
+from kivy_garden.gauges import (  # noqa: E402
+    CounterGauge, DrawnTapeGauge, ImageTapeGauge, LedGauge, NeedleGauge,
+)
 
 IMAGES_DIR = os.path.join(HERE, "images")
 SHIPPED = os.path.join(HERE, "gauges.json")
@@ -62,12 +64,8 @@ CLASSES = {
     model.IMAGE_TAPE: ImageTapeGauge,
     model.DRAWN_TAPE: DrawnTapeGauge,
     model.LED: LedGauge,
+    model.COUNTER: CounterGauge,
 }
-
-
-def value_range(entry):
-    """(low, high) of the value slider: the range of the gauge."""
-    return entry.get("min_value", 0), entry.get("max_value", 100)
 
 
 def build_widget(entry, name, on_double_tap):
@@ -592,7 +590,7 @@ class GaugeDemoApp(App):
 
     @staticmethod
     def _start_value(entry):
-        low, high = value_range(entry)
+        low, high = model.value_range(entry)
         return low + 0.6 * (high - low)
 
     def show_status(self, markup):
@@ -610,7 +608,7 @@ class GaugeDemoApp(App):
         self.title_label.text = f"JSON of '{gauge_id}'"
         self.editor.text = model.editor_text(item, entry)
         self.value_slider.unbind(value=self.on_value_slider)
-        low, high = value_range(entry)
+        low, high = model.value_range(entry)
         self.value_slider.value = (self.values[gauge_id] - low) / (high - low)
         self.value_slider.bind(value=self.on_value_slider)
 
@@ -687,7 +685,7 @@ class GaugeDemoApp(App):
     # -- values --
     def on_value_slider(self, slider, fraction):
         gauge_id = self.selected
-        low, high = value_range(self.data["gauges"][gauge_id])
+        low, high = model.value_range(self.data["gauges"][gauge_id])
         self.values[gauge_id] = low + fraction * (high - low)
         self.board.cells[gauge_id].gauge.value = self.values[gauge_id]
 

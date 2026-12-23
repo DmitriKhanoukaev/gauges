@@ -3,6 +3,9 @@
 > `LedGauge` reads these pictures (`pictures`, `chains`, `touch_image`); the reading is in
 > `kivy_garden/gauges/led_map.py`. `tools/led_pictures.py` previews your pictures with the same code.
 
+**To draw one step by step, follow the guide: [led-pictures-guide.md](led-pictures-guide.md).** This page is the
+reference: the rules the library reads the pictures by.
+
 An LED gauge can be drawn in any editor (Inkscape, GIMP, Photoshop, Affinity...) instead of being described by
 numbers. Its segments may then have any shape: blades, icons, letters, rings. You export up to three pictures of
 the **same size** in pixels. The gauge lays them over its whole design box (`design_size`), like `face_image`, so

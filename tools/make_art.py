@@ -8,6 +8,8 @@ Writes:
     examples/gauge_demo/images/speed_dial.png       0..220 km/h, 270 degrees
     examples/gauge_demo/images/rpm_dial.png         0..8 x1000 rpm, 270 degrees
     examples/gauge_demo/images/photo_needle.png     needle of coolant_photo_dial.png (below)
+    examples/gauge_demo/images/counter_*.png        mechanical counter tapes and decimal point
+    examples/gauge_demo/images/matrix_counter_*.png original green terminal counter artwork
 
 Every round dial here sweeps 270 degrees clockwise from the lower left, so the
 needle needs ``zero_angle=135`` and ``degrees_per_unit=270 / (max - min)``.
@@ -163,6 +165,77 @@ def write(folder, name, content):
     print('wrote', os.path.relpath(path, ROOT))
 
 
+def write_counter_art():
+    for name, colour in (('counter_digits.png', '#343947'),
+                         ('counter_fraction.png', '#bd4828')):
+        rows = ''.join(
+            f'<g transform="translate(0 {digit * 100})">'
+            f'<rect width="64" height="100" fill="{colour}"/>'
+            f'{text(str(digit), 32, 50, 62, "#fff3d4")}'
+            '<rect width="64" height="100" fill="url(#shadow)"/></g>'
+            for digit in range(10)
+        )
+        write(DEMO, name, (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="1000">'
+            '<defs><linearGradient id="shadow" x2="0" y2="1">'
+            '<stop stop-opacity=".85"/><stop offset=".35" stop-opacity="0"/>'
+            '<stop offset=".65" stop-opacity="0"/>'
+            '<stop offset="1" stop-opacity=".85"/></linearGradient></defs>'
+            f'{rows}</svg>'
+        ))
+    write(DEMO, 'counter_point.png', (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="100">'
+        '<circle cx="10" cy="82" r="5" fill="#fff3d4"/></svg>'
+    ))
+
+
+def write_matrix_counter_art():
+    green = '#8dffae'
+    rain = ''.join(
+        f'<g opacity="{0.14 + ((column + 2 * row) % 5) * 0.075}">'
+        + text("01:/<>+"[(column * 11 + row * 5) % 7], 31 + column * 15,
+               69 + row * 14 + (column * 7) % 11, 12, "#4fdc74")
+        + '</g>'
+        for column in range(31) for row in range(13)
+    )
+    write(DEMO, 'matrix_counter_panel.png', (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="320">'
+        '<path d="M22 4H490L508 22V298L490 316H22L4 298V22Z" '
+        'fill="#07140e" stroke="#28603e" stroke-width="4"/>'
+        '<rect x="17" y="51" width="478" height="218" rx="6" '
+        'fill="#03120a" stroke="#1b4c32" stroke-width="2"/>'
+        f'{rain}'
+        '<path d="M23 104V75L39 59H85 M489 104V75L473 59H427 '
+        'M23 215V245L39 261H85 M489 215V245L473 261H427" '
+        'fill="none" stroke="#4fe783" stroke-width="3"/>'
+        '<circle cx="37" cy="29" r="6" fill="#58ff83"/>'
+        f'{text("MATRIX // COUNTER", 256, 30, 21, green)}'
+        f'{text("SYSTEM ONLINE", 256, 292, 15, "#57c77f")}'
+        '</svg>'
+    ))
+    rows = ''.join(
+        f'<g transform="translate(0 {digit * 100})">'
+        '<rect x="1" y="1" width="62" height="98" rx="5" fill="#04120a" '
+        'fill-opacity=".54" stroke="#42de77" stroke-opacity=".62"/>'
+        f'<g filter="url(#glow)">{text(str(digit), 32, 50, 64, "#43ff76")}</g>'
+        f'{text(str(digit), 32, 50, 64, green)}'
+        '<path d="M4 8H60M4 92H60" stroke="#4eff8c" stroke-opacity=".32"/>'
+        '</g>'
+        for digit in range(10)
+    )
+    write(DEMO, 'matrix_counter_tape.png', (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="1000">'
+        '<defs><filter id="glow" x="-60%" y="-40%" width="220%" height="180%">'
+        '<feGaussianBlur stdDeviation="3"/></filter></defs>'
+        f'{rows}</svg>'
+    ))
+    write(DEMO, 'matrix_counter_point.png', (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="100">'
+        '<circle cx="10" cy="82" r="8" fill="#43ff76" opacity=".32"/>'
+        '<circle cx="10" cy="82" r="4" fill="#8dffae"/></svg>'
+    ))
+
+
 if __name__ == '__main__':
     write(DATA, 'dial.png', round_dial(0, 100, 10, 2, '%',
                                        bands=((80, 100, RED),)))
@@ -173,3 +246,5 @@ if __name__ == '__main__':
     write(DEMO, 'photo_needle.png', photo_needle())
     write(DEMO, 'rpm_dial.png', round_dial(
         0, 8, 1, 0.25, 'x1000 rpm', bands=((6.5, 8, RED),)))
+    write_counter_art()
+    write_matrix_counter_art()

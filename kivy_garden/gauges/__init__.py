@@ -10,6 +10,8 @@ Gauge widgets for Kivy dashboards and instrument panels:
     A moving tape: a strip image slides under a fixed pointer.
 :class:`DrawnTapeGauge`
     A moving tape whose ticks, numbers and colour bands are drawn.
+:class:`CounterGauge`
+    A mechanical counter with rolling digit tapes.
 :class:`LedGauge`
     Fixed LED segments (an arc today) that light up by the value, and the
     value in drawn seven-segment digits.
@@ -20,9 +22,10 @@ value and the ``on_double_tap`` event, so one can replace another.
 """
 from ._version import __version__
 from .base import Gauge
+from .counter import CounterGauge
 from .led import LedGauge
 from .needle import NeedleGauge
 from .tape import DrawnTapeGauge, ImageTapeGauge, TapeGauge
 
 __all__ = ('Gauge', 'NeedleGauge', 'TapeGauge', 'ImageTapeGauge',
-           'DrawnTapeGauge', 'LedGauge', '__version__')
+           'DrawnTapeGauge', 'CounterGauge', 'LedGauge', '__version__')

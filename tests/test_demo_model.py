@@ -169,3 +169,33 @@ def test_a_sweep_stays_in_the_range_and_a_roll_over_scale_turns_round():
     heading = {"min_value": 0, "max_value": 360, "roll_over": True}
     values = [model.sweep_value(heading, t) for t in range(0, 40, 4)]
     assert all(0 <= v < 360 for v in values) and values != sorted(values)
+
+
+def test_counter_demo_row_replaces_the_first_led_row():
+    data = _shipped()
+    counter_row, led_row = data["rows"][-2:]
+    counters = [data["gauges"][item["id"]] for item in counter_row["items"]]
+    assert [entry["type"] for entry in counters] == ["counter", "counter", "counter"]
+    assert not model.image_names(counters[0])
+    assert len(model.image_names(counters[1])) == 3
+    matrix = model.widget_kwargs(counters[2], IMAGES)
+    assert matrix["background_image"] == os.path.join(IMAGES, "matrix_counter_panel.png")
+    assert matrix["digit_source"] == os.path.join(IMAGES, "matrix_counter_tape.png")
+    assert matrix["decimal_source"] == os.path.join(IMAGES, "matrix_counter_point.png")
+    assert [item["id"] for item in led_row["items"]] == [
+        "led_rpm_pictures", "led_l_kit", "led_speed",
+    ]
+    assert {item["id"] for row in data["rows"][:-2] for item in row["items"]}.isdisjoint(
+        name for name, entry in data["gauges"].items() if entry["type"] == "led"
+    )
+
+
+def test_counter_controls_use_the_derived_range_and_sweep_across_rollover():
+    data = _shipped()
+    counter = data["gauges"]["counter_image"]
+    stop = data["gauges"]["counter_font"]
+    assert model.value_range(counter) == (0, 10000)
+    assert model.value_range(stop) == (0, 9999.99)
+    assert model.sweep_value(counter, 1.75) == pytest.approx(9999.995)
+    assert model.sweep_value(counter, 2.25) == pytest.approx(0.005)
+    assert model.validate(_item(data, "counter_image"), dict(counter, decimals=6), IMAGES)

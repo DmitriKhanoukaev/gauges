@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/DmitriKhanoukaev/gauges/actions/workflows/ci.yml/badge.svg)](https://github.com/DmitriKhanoukaev/gauges/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/kivy_garden.gauges.svg)](https://pypi.org/project/kivy_garden.gauges/)
 
-Needle, moving-tape and LED gauge widgets for [Kivy](https://kivy.org) dashboards and instrument panels.
+Needle, moving-tape, mechanical counter and LED gauge widgets for [Kivy](https://kivy.org) dashboards and instrument panels.
 
 ![The gauge demo](https://raw.githubusercontent.com/DmitriKhanoukaev/gauges/main/screenshot.png)
 
@@ -11,13 +11,14 @@ Needle, moving-tape and LED gauge widgets for [Kivy](https://kivy.org) dashboard
 | `NeedleGauge` | A needle turning over a dial image: a round dial or half of one. |
 | `ImageTapeGauge` | A moving tape: a strip image slides under a fixed pointer, like an aircraft speed tape or a compass heading tape. |
 | `DrawnTapeGauge` | A moving tape whose ticks, numbers and colour bands are drawn from properties. No artwork needed. |
+| `CounterGauge` | Mechanical rolling drums with artwork or font digits and an optional decimal point. |
 | `LedGauge` | Fixed LEDs that light up by the value, as on an electronic dashboard: drawn segments (an arc), pictures per LED, or the whole gauge drawn as pictures; several chains (a bar and status lamps); the value in drawn seven-segment digits if wanted. |
 
 All of them share the base `Gauge`: `value`, `min_value`, `max_value`, `roll_over`, a readout label, a background,
 an optional glide to a new value, a "look by value" (for example a red needle in an alarm range) and the
 `on_double_tap` event. One can replace another without changing the code that feeds the values.
 
-Every option is a Kivy property, so gauges can be made, bound and changed live from Python or from kv.
+Options are Kivy properties unless noted otherwise, so gauges can be made, bound and changed live from Python or from kv.
 
 ## Install
 
@@ -84,6 +85,33 @@ React to a double-tap:
 ```python
 gauge.bind(on_double_tap=lambda gauge: print("double-tap on", gauge.name))
 ```
+
+### Mechanical counter
+
+```python
+CounterGauge(digits=6, decimals=2, roll_over=True, value=2025.015)
+```
+
+`digits` (1–12, default 6) counts both integer and fractional drums, not the
+point. `decimals` (default 0) leaves at least one integer drum. Both are Python
+constructor arguments. The counter shows leading zeros and derives its range:
+it clamps to `0000.00`…`9999.99` in this example with `roll_over=False`, or
+wraps at `10000.00` with `roll_over=True`. The lowest drum follows fractions
+of a displayed tick; higher drums move only during carry. Set
+`animation_duration` to glide even between discrete input values.
+
+Without artwork, cached glyphs from `digit_font_name` (Kivy's default if empty)
+roll through shaded drum windows. `digit_color`, `digit_background` and
+`fraction_background` set the look. For artwork, `digit_source` is a vertical
+strip of ten equal-height rows, centered digits 0 through 9 from top to bottom;
+`fraction_source` optionally replaces the strip for the fractional drums.
+The image fills each drum and the gauge samples across the 9→0 seam. The
+decimal point is fixed and drawn by default; `decimal_source` replaces it
+with an image filling the narrow separator. Set `show_decimal=False` to
+remove that separator (for example if your housing artwork has the point).
+
+Run `python examples/counter_demo.py` from this checkout and drag the slider
+or press **Sweep** to compare wrapping and stopping at the end of the range.
 
 ## Properties
 
@@ -240,7 +268,8 @@ plain Python that can be used without a window.
 
 How to draw dials, needles and strips that fit the properties: [doc/artwork.md](https://github.com/DmitriKhanoukaev/gauges/blob/main/doc/artwork.md).
 `tools/make_art.py` generates the shipped dial and needle and the demo's speedometer and tachometer.
-An LED gauge drawn as pictures: [doc/led-pictures.md](https://github.com/DmitriKhanoukaev/gauges/blob/main/doc/led-pictures.md);
+An LED gauge drawn as pictures: the step-by-step guide [doc/led-pictures-guide.md](https://github.com/DmitriKhanoukaev/gauges/blob/main/doc/led-pictures-guide.md)
+and the rules [doc/led-pictures.md](https://github.com/DmitriKhanoukaev/gauges/blob/main/doc/led-pictures.md);
 `tools/led_pictures.py my_gauge.json` previews one (the LEDs found and numbered, a few values, the touch area).
 
 ## Demo
@@ -257,11 +286,12 @@ The demo's artwork shows both ways of drawing a gauge: flat vector dials and tap
 coolant dial is a photo of a real gauge whose pivot is hidden under its cover (`pivot_offset`), and the coolant
 tape and ribbon are worn printed scales under an index overlay (`pointer_source`), with another overlay in the
 alarm range (`pointer_ranges`). The fuel tape and the drawn coolant tape are thinner than their cells (`thickness`)
-and sit against a neighbour (`anchor`). The last row has LED gauges: a rev arc that widens, with digits; a thin
-speed arc with a red zone; a coolant gauge that lights one block (`dot`); and a fuel ring of blocks. Below them,
-two LED gauges drawn as pictures: a rev gauge of blades with an alert and an OK lamp, and the kit of
-`examples/led_l_gauge`, a rev gauge in three quarters of a rectangle with a SHIFT and an OIL lamp (set
-`"states": {"oil_warning": true}` in its JSON).
+and sit against a neighbour (`anchor`). The counter row compares a font counter, an image-strip counter with
+separate fractional artwork, and a Matrix-inspired terminal whose full-widget picture shows through translucent
+image tapes. **Sweep all** shows mechanical carry on the font counter and rollover on the two image counters.
+The bottom row holds the two picture-based LED gauges plus the drawn
+LED speed arc: a rev gauge of blades with an alert and an OK lamp, the `examples/led_l_gauge` kit with a SHIFT
+and an OIL lamp (set `"states": {"oil_warning": true}` in its JSON), and a thin speed arc with a red zone.
 
 ## Performance
 

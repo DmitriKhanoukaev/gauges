@@ -77,6 +77,9 @@ python tools/led_pictures.py examples/led_l_gauge/gauge.json my_preview
 
 ## Making your own
 
+The full walk-through, with the export settings of common editors and a table of problems and their fixes, is the
+guide [doc/led-pictures-guide.md](../../doc/led-pictures-guide.md). In short:
+
 1. Choose the size: the aspect of your design box, at about 4 pixels per unit (more for fine shapes).
 2. Draw the face, the LEDs on, the LEDs off, and the touch area, each on its own layer, transparent elsewhere.
 3. Copy the LED layer, fill every LED with its chain's key colour (no glow, no text), and leave at least one
