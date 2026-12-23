@@ -15,7 +15,7 @@ import os
 import re
 
 from kivy_garden.gauges.led import check_texts
-from kivy_garden.gauges.led_geometry import SHAPES, check_digits, check_segments
+from kivy_garden.gauges.led_geometry import SHAPES, check_chains, check_digits, check_segments
 
 MISSING = object()
 NEEDLE, IMAGE_TAPE, DRAWN_TAPE, LED = "needle", "image_tape", "drawn_tape", "led"
@@ -507,6 +507,15 @@ def fields_for(kind):
     return [f for f in FIELDS if kind in f["kinds"]]
 
 
+def fields_for_entry(entry):
+    """The controls of an entry: those of its kind, without the arc of `segments` for an LED
+    gauge made of `chains` (its chains are edited in the JSON)."""
+    fields = fields_for(kind_of(entry))
+    if "chains" in entry:
+        fields = [f for f in fields if f["key"][0] != "segments"]
+    return fields
+
+
 def default_for(field, entry):
     """The value a control shows and sets when an optional key is switched on. Most are fixed; the
     side of the ticks of a drawn tape depends on the way the tape runs."""
@@ -627,10 +636,30 @@ EXTRA[LED] = {
     "bands": "bands",
     "design_size": "pair",
     "face_image": "image",
+    "touch_image": "image",
+    "chains": "chains",
+    "pictures": "pictures",
+    "states": "states",
 }
+PICTURE_FILES = ("map", "lit", "off")
 COMMON_EXTRA = {"label_format": "text", "background_image": "image"}
 # Checks that give their own list of problems
-LISTED_CHECKS = {"segments": check_segments, "digits": check_digits, "texts": check_texts}
+LISTED_CHECKS = {
+    "segments": check_segments,
+    "digits": check_digits,
+    "texts": check_texts,
+    "chains": lambda value, entry: check_chains(
+        value, has_map=bool((entry.get("pictures") or {}).get("map"))
+    ),
+    "pictures": lambda value, entry: (
+        []
+        if isinstance(value, dict) and isinstance(value.get("map"), str)
+        else ['pictures needs "map" (a file), and may have "lit", "off", "bleed", "min_area"']
+    ),
+    "states": lambda value, entry: (
+        [] if isinstance(value, dict) else ["states must be an object of true/false"]
+    ),
+}
 
 
 def schema(kind):
@@ -651,6 +680,14 @@ def image_names(entry):
     for rng in entry.get(RANGE_KEYS[kind]) or []:
         if isinstance(rng, list) and len(rng) == 3 and isinstance(rng[2], str):
             names.append(rng[2])
+    pictures = entry.get("pictures")
+    if isinstance(pictures, dict):
+        names += [pictures[k] for k in PICTURE_FILES if isinstance(pictures.get(k), str)]
+    chains = entry.get("chains") if isinstance(entry.get("chains"), list) else []
+    for chain in chains:
+        for image in (chain.get("images") or []) if isinstance(chain, dict) else []:
+            if isinstance(image, dict):
+                names += [image[k] for k in ("lit", "off") if isinstance(image.get(k), str)]
     return names
 
 
@@ -673,7 +710,9 @@ def validate(item, entry, images_dir):
             if value not in field["choices"]:
                 problems.append(f"{key} must be one of {field['choices']}")
         elif check in LISTED_CHECKS:
-            problems.extend(LISTED_CHECKS[check](value))
+            checker = LISTED_CHECKS[check]
+            with_entry = check in ("chains", "pictures", "states")
+            problems.extend(checker(value, entry) if with_entry else checker(value))
         elif key != "type":
             ok, text = CHECKS[check]
             if not ok(value):
@@ -735,8 +774,25 @@ def widget_kwargs(entry, images_dir):
             value = [(low, high, tuple(color)) for low, high, color in value]
         elif key == "tick_labels":
             value = {float(k): text for k, text in value.items()}
+        elif key == "pictures":
+            value = {
+                k: os.path.join(images_dir, v) if k in PICTURE_FILES and v else v
+                for k, v in value.items()
+            }
+        elif key == "chains":
+            value = [_chain_paths(chain, images_dir) for chain in value]
         kwargs[key] = value
     return kwargs
+
+
+def _chain_paths(chain, images_dir):
+    """A chain whose pictures (`images`) are named by their paths."""
+    chain = copy.deepcopy(chain)
+    for image in chain.get("images") or []:
+        for k in ("lit", "off"):
+            if image.get(k):
+                image[k] = os.path.join(images_dir, image[k])
+    return chain
 
 
 # --- the editor text -----------------------------------------------------------------------------

@@ -1,7 +1,9 @@
 """LedGauge: the geometry of its segments (no window), and the widget (lit segments, off look,
 readout, texts)."""
 
+import json
 import math
+import os
 
 import pytest
 
@@ -166,19 +168,24 @@ def _gauge(**kwargs):
     return gauge
 
 
+def _colors(gauge, chain=0):
+    """The colour instruction of every drawn LED of a chain."""
+    return [led.group.children[0] for led in gauge._chains[chain].leds]
+
+
 def _alphas(gauge):
-    return [round(c.a, 3) for c in gauge._segment_colors]
+    return [round(c.a, 3) for c in _colors(gauge)]
 
 
 def test_the_value_lights_the_segments_and_the_off_ones_are_dim(window):
     gauge = _gauge(color=GREEN, value=34)
-    assert gauge.lit == [True] * 3 + [False] * 7
+    assert gauge.lit["main"] == [True] * 3 + [False] * 7
     assert _alphas(gauge) == [1] * 3 + [0.15] * 7
-    assert tuple(gauge._segment_colors[5].rgb) == (0, 1, 0)  # dim in its own colour
+    assert tuple(_colors(gauge)[5].rgb) == (0, 1, 0)  # dim in its own colour
     gauge.value = 100
-    assert gauge.lit == [True] * 10
+    assert gauge.lit["main"] == [True] * 10
     gauge.value = 0
-    assert gauge.lit == [False] * 10
+    assert gauge.lit["main"] == [False] * 10
 
 
 def test_off_segments_can_be_hidden_or_drawn_in_one_colour(window):
@@ -186,20 +193,20 @@ def test_off_segments_can_be_hidden_or_drawn_in_one_colour(window):
     assert _alphas(gauge) == [1] * 3 + [0] * 7
     gauge.show_off_segments = True
     gauge.off_color = [0.3, 0.3, 0.3, 1]
-    assert tuple(gauge._segment_colors[9].rgba) == (0.3, 0.3, 0.3, 1)
-    assert tuple(gauge._segment_colors[0].rgba) == tuple(gauge.color)
+    assert tuple(_colors(gauge)[9].rgba) == (0.3, 0.3, 0.3, 1)
+    assert tuple(_colors(gauge)[0].rgba) == tuple(gauge.color)
 
 
 def test_dot_mode_lights_one_segment(window):
     gauge = _gauge(mode="dot", value=55)
-    assert gauge.lit == [i == 5 for i in range(10)]
+    assert gauge.lit["main"] == [i == 5 for i in range(10)]
 
 
 def test_the_colours_come_from_the_bands_and_do_not_change_with_the_value(window):
     gauge = _gauge(bands=[(0, 80, GREEN), (80, 100, RED)], value=100)
-    assert [tuple(c.rgba) for c in gauge._segment_colors] == [tuple(GREEN)] * 8 + [tuple(RED)] * 2
+    assert [tuple(c.rgba) for c in _colors(gauge)] == [tuple(GREEN)] * 8 + [tuple(RED)] * 2
     gauge.value = 85
-    assert tuple(gauge._segment_colors[8].rgba) == tuple(RED)
+    assert tuple(_colors(gauge)[8].rgba) == tuple(RED)
 
 
 def test_the_design_box_keeps_its_ratio_and_is_placed_by_the_anchor(window):
@@ -286,9 +293,130 @@ def test_a_wrong_description_fails_at_once_and_later_draws_nothing(window):
         LedGauge(texts=[{"pos": [1, 1]}])
     gauge = _gauge()
     gauge.segments = {"layout": "arc"}
-    assert gauge._segment_colors == [] and gauge.lit == []
+    assert gauge._chains == [] and gauge.lit == {}
 
 
 def test_the_range_sets_the_thresholds(window):
     gauge = _gauge(min_value=1000, max_value=6000, value=3500)
-    assert gauge.lit == [True] * 5 + [False] * 5
+    assert gauge.lit["main"] == [True] * 5 + [False] * 5
+
+
+# --- chains, states, pictures and the touch map --------------------------------------------------
+
+KIT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "led_l_gauge")
+
+
+def _kit(**changes):
+    """The kit's gauge (examples/led_l_gauge), its files as paths, at 4 pixels per design unit."""
+    with open(os.path.join(KIT, "gauge.json"), encoding="utf-8") as f:
+        description = json.load(f)
+    description.update(changes)
+    for key in ("face_image", "touch_image"):
+        if description.get(key):
+            description[key] = os.path.join(KIT, description[key])
+    description["pictures"] = {
+        k: os.path.join(KIT, v) if k in ("map", "lit", "off") else v
+        for k, v in description["pictures"].items()
+    }
+    gauge = LedGauge(size_hint=(None, None), size=(800, 400), pos=(0, 0), **description)
+    gauge._layout()
+    return gauge
+
+
+def _led_colours(led):
+    """(off colour, lit colour) of an LED drawn as two pictures."""
+    colours = [c for c in led.group.children if type(c).__name__ == "Color"]
+    return tuple(colours[0].rgba), tuple(colours[1].rgba)
+
+
+def test_a_gauge_has_chains_with_their_own_rules(window):
+    chains = [
+        dict(ARC, name="main", count=4),
+        dict(ARC, name="alert", count=1, on=[75, None], color=RED),
+        dict(ARC, name="ok", count=1, on=[None, 75], color=GREEN),
+        dict(ARC, name="oil", count=1, when="oil_warning"),
+        dict(ARC, name="ticks", count=2, on=[[0, 50], [50, None]]),
+    ]
+    gauge = _gauge(chains=chains, value=60)
+    assert gauge.lit == {"main": [True, True, False, False], "alert": [False], "ok": [True],
+                         "oil": [False], "ticks": [False, True]}
+    gauge.value = 90
+    assert gauge.lit["alert"] == [True] and gauge.lit["ok"] == [False]
+    gauge.states = {"oil_warning": True}
+    assert gauge.lit["oil"] == [True]
+    assert tuple(_colors(gauge, 1)[0].rgba) == tuple(RED)
+
+
+def test_a_chain_has_its_own_range_mode_and_off_look(window):
+    chains = [dict(ARC, name="a", count=4, range=[50, 100], mode="dot", show_off_segments=False)]
+    gauge = _gauge(chains=chains, value=60)
+    assert gauge.lit["a"] == [True, False, False, False]
+    assert _alphas(gauge) == [1, 0, 0, 0]
+
+
+def test_a_gauge_drawn_as_pictures_has_a_piece_per_led(window):
+    gauge = _kit(value=7400)
+    leds = {chain.spec["name"]: chain.leds for chain in gauge._chains}
+    assert {name: len(found) for name, found in leds.items()} == {"rpm": 32, "shift": 1, "oil": 1}
+    assert sum(gauge.lit["rpm"]) == 30 and gauge.lit["shift"] == [True]
+    lit_led, off_led = leds["rpm"][0], leds["rpm"][31]
+    assert _led_colours(lit_led) == ((0, 0, 0, 0), (1, 1, 1, 1))  # the off piece is hidden
+    assert _led_colours(off_led) == ((1, 1, 1, 1), (0, 0, 0, 0))
+    rect = [r for r in lit_led.group.children if type(r).__name__ == "Rectangle"][1]
+    x, y = rect.pos
+    w, h = rect.size
+    # Bar 0 is the lowest one of the column: x 26..86 px and 357..378 px from the top, 5 px bleed
+    assert (x, y, w, h) == pytest.approx(((26 - 5) / 4, (400 - 378 - 5 - 1) / 4, 71 / 4, 32 / 4),
+                                         abs=0.3)
+    gauge.value = 0
+    assert _led_colours(lit_led) == ((1, 1, 1, 1), (0, 0, 0, 0)) and gauge.lit["shift"] == [False]
+    gauge.states = {"oil_warning": True}
+    assert gauge.lit["oil"] == [True]
+
+
+def test_without_lit_and_off_pictures_an_led_is_its_shape_in_its_colour(window):
+    gauge = _kit(value=8000, pictures={"map": "map.png"},
+                 chains=[dict(c, color=RED) for c in _kit()._chain_specs()])
+    off_colour, lit_colour = _led_colours(gauge._chains[0].leds[0])
+    assert lit_colour == tuple(RED) and off_colour == (0, 0, 0, 0)
+    gauge.value = 0
+    off_colour, lit_colour = _led_colours(gauge._chains[0].leds[0])
+    assert off_colour == pytest.approx((1, 0, 0, 0.12))  # the off look: dimmed (off_opacity)
+
+
+def test_a_chain_of_pictures_placed_by_boxes(window):
+    image = os.path.join(KIT, "lit.png")
+    chains = [{"name": "lamps", "images": [{"lit": image, "box": [0, 0, 20, 10]},
+                                           {"lit": image, "off": image, "box": [20, 0, 20, 10]}],
+               "on": [[50, None], [80, None]]}]
+    gauge = _gauge(chains=chains, value=60, off_opacity=0.2)
+    first, second = gauge._chains[0].leds
+    assert _led_colours(first) == ((0, 0, 0, 0), (1, 1, 1, 1))
+    assert _led_colours(second) == ((1, 1, 1, 1), (0, 0, 0, 0))  # its own off picture
+    gauge.value = 10
+    assert _led_colours(first) == ((1, 1, 1, 0.2), (0, 0, 0, 0))  # the lit picture, dimmed
+
+
+def test_the_touch_map_decides_where_the_gauge_takes_touches(window, touch):
+    gauge = _kit()
+    assert gauge.takes_touch(100, 300)  # top left quarter
+    assert not gauge.takes_touch(600, 100)  # the free quarter (bottom right; y up)
+    assert gauge.on_touch_down(touch((600, 100))) is False
+    taps = []
+    gauge.bind(on_double_tap=lambda g: taps.append(1))
+    for _ in range(2):
+        gauge.on_touch_down(touch((600, 100)))
+    assert taps == []
+    plain = _gauge(design_size=[100, 100])  # no touch map: the whole design box, centred
+    assert plain.takes_touch(210, 120) and not plain.takes_touch(40, 120)
+
+
+def test_wrong_chains_or_pictures_fail_at_once(window):
+    with pytest.raises(ValueError, match="no map picture"):
+        LedGauge(chains=[{"name": "a", "key": [255, 255, 255]}])
+    with pytest.raises(ValueError, match="count says 30"):
+        _kit(chains=[dict(_kit()._chain_specs()[0], count=30)] + _kit()._chain_specs()[1:])
+    with pytest.raises(ValueError, match="one rule"):
+        LedGauge(chains=[dict(ARC, name="a", on=[0, 1], when="x")])
+    with pytest.raises(ValueError, match="cannot read the picture"):
+        LedGauge(chains=[{"name": "a", "key": [255, 255, 255]}], pictures={"map": "nothing.png"})

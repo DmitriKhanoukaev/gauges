@@ -458,12 +458,13 @@ class Controls(BoxLayout):
         self.scroll.add_widget(self.grid)
         self.add_widget(self.scroll)
         self.rows = []
-        self.kind = None
+        self.keys = None
 
     def show(self, gauge_id, entry, item):
         kind = model.kind_of(entry)
-        if kind != self.kind:
-            self.kind = kind
+        fields = model.fields_for_entry(entry)
+        if [f["key"] for f in fields] != self.keys:
+            self.keys = [f["key"] for f in fields]
             self.grid.clear_widgets()
             self.rows = []
             header = Label(
@@ -486,7 +487,7 @@ class Controls(BoxLayout):
                 color=(0.6, 0.8, 1, 1),
             )
             self.grid.add_widget(header)
-            for field in model.fields_for(kind):
+            for field in fields:
                 row = WIDGETS[field["widget"]](field, self.on_field)
                 self.rows.append(row)
                 self.grid.add_widget(row)

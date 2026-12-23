@@ -27,6 +27,8 @@ __all__ = (
     'digit_shapes',
     'digit_cells',
     'seven_segment_digit',
+    'check_chains',
+    'chain_lit',
 )
 
 LAYOUTS = ('arc',)
@@ -306,3 +308,117 @@ def digit_cells(value, count, decimals=0):
     if decimals:
         dots[count - decimals - 1] = True
     return chars, dots
+
+
+# --- chains: groups of LEDs with their own shapes and rule ---------------------------------------
+
+CHAIN_KEYS = {'name', 'layout', 'images', 'key', 'count', 'order', 'mode', 'range', 'on', 'when',
+              'color', 'bands', 'show_off_segments', 'off_opacity', 'off_color'}
+IMAGE_KEYS = {'lit', 'off', 'box'}
+
+
+def _rgba(value):
+    return _numbers(value, 4)
+
+
+def _value_range(value):
+    return (isinstance(value, (list, tuple)) and len(value) == 2
+            and all(v is None or _number(v) for v in value))
+
+
+def check_chains(chains, has_map=False):
+    """The problems of a `chains` list (empty when every chain can be drawn). `has_map` tells
+    whether the gauge has a map picture, which a chain with a `key` needs."""
+    if not isinstance(chains, (list, tuple)):
+        return ['chains must be a list']
+    problems, names = [], set()
+    for i, chain in enumerate(chains):
+        where = f'chains[{i}]'
+        if not isinstance(chain, dict):
+            problems.append(f'{where} must be an object')
+            continue
+        name = chain.get('name')
+        if not isinstance(name, str) or not name:
+            problems.append(f'{where} needs a "name"')
+        elif name in names:
+            problems.append(f'{where}: the name {name!r} is used twice')
+        names.add(name)
+        where = f'chains[{name or i}]'
+        allowed = CHAIN_KEYS | (ARC_KEYS if 'layout' in chain else set())
+        problems += [f'{where}.{key} is not a key of a chain' for key in chain
+                     if key not in allowed]
+        sources = [key for key in ('layout', 'images', 'key') if key in chain]
+        if len(sources) != 1:
+            problems.append(f'{where} needs one of "layout", "images" or "key"')
+        elif sources == ['layout']:
+            problems += [f'{where}: {p}' for p in check_segments(
+                {k: v for k, v in chain.items() if k in ARC_KEYS})]
+        elif sources == ['images']:
+            images = chain['images']
+            if not (isinstance(images, list) and images):
+                problems.append(f'{where}.images must be a list')
+            else:
+                for k, image in enumerate(images):
+                    if not (isinstance(image, dict) and isinstance(image.get('lit'), str)
+                            and _numbers(image.get('box'), 4)
+                            and set(image) <= IMAGE_KEYS
+                            and (image.get('off') is None or isinstance(image['off'], str))):
+                        problems.append(f'{where}.images[{k}] needs "lit" (a file) and "box" '
+                                        '[x, y, width, height], and may have "off"')
+        else:
+            if not (_numbers(chain['key'], 3) or _numbers(chain['key'], 4)):
+                problems.append(f'{where}.key must be [r, g, b] (0..255)')
+            if not has_map:
+                problems.append(f'{where} has a key colour but the gauge has no map picture')
+        if 'count' in chain and not (_whole(chain['count']) and chain['count'] > 0):
+            problems.append(f'{where}.count must be a whole number above 0')
+        order = chain.get('order')
+        if order is not None:
+            by = order.get('by') if isinstance(order, dict) else None
+            if by not in ('angle', 'path', 'x', '-x', 'y', '-y'):
+                problems.append(f'{where}.order.by must be angle, path, x, -x, y or -y')
+            elif by == 'path' and not (isinstance(order.get('points'), list)
+                                       and len(order['points']) >= 2
+                                       and all(_numbers(p, 2) for p in order['points'])):
+                problems.append(f'{where}.order.points must be a list of [x, y], at least two')
+        rules = [key for key in ('mode', 'on', 'when') if key in chain]
+        if len(rules) > 1:
+            problems.append(f'{where} has one rule: "mode", "on" or "when"')
+        if 'mode' in chain and chain['mode'] not in MODES:
+            problems.append(f'{where}.mode must be fill or dot')
+        if 'range' in chain and not (_numbers(chain['range'], 2)
+                                     and chain['range'][0] < chain['range'][1]):
+            problems.append(f'{where}.range must be [low, high] with low below high')
+        if 'on' in chain:
+            on = chain['on']
+            single = _value_range(on)
+            several = isinstance(on, list) and on and all(_value_range(r) for r in on)
+            if not (single or several):
+                problems.append(f'{where}.on must be [from, to] (null: open) or a list of them')
+        if 'when' in chain and not (isinstance(chain['when'], str) and chain['when']):
+            problems.append(f'{where}.when must be the name of a state')
+        if 'color' in chain and not _rgba(chain['color']):
+            problems.append(f'{where}.color must be [r, g, b, a]')
+        if 'off_color' in chain and chain['off_color'] and not _rgba(chain['off_color']):
+            problems.append(f'{where}.off_color must be [r, g, b, a]')
+    return problems
+
+
+def chain_lit(chain, count, value, lo, hi, states=None):
+    """Which of a chain's `count` LEDs are lit. The rule of the chain: `on` (a value range
+    ``[from, to]``, lit when ``from <= value < to``, None an open end; or one range per LED),
+    `when` (lit while that state is true), else `mode` fill or dot over its `range` (default
+    `lo` .. `hi`)."""
+    if 'on' in chain:
+        ranges = chain['on']
+        if _value_range(ranges):
+            ranges = [ranges] * count
+        ranges = list(ranges) + [[None, None]] * (count - len(ranges))
+        return [(low is None or value >= low) and (high is None or value < high)
+                for low, high in ranges[:count]]
+    if 'when' in chain:
+        return [bool((states or {}).get(chain['when']))] * count
+    low, high = chain.get('range', (lo, hi))
+    if not count or high <= low:
+        return [False] * count
+    return lit_flags(count, low, high, value, chain.get('mode', 'fill'))

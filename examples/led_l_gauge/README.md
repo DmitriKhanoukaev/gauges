@@ -6,7 +6,8 @@ everything such a gauge needs, so you can make your own. The contract behind it 
 
 ![The gauge at four values](https://raw.githubusercontent.com/DmitriKhanoukaev/gauges/main/examples/led_l_gauge/preview_states.png)
 
-The pictures here are drawn by `tools/make_led_example.py`; yours you draw in any editor.
+The pictures here are drawn by `tools/make_led_example.py`; yours you draw in any editor. The gauge demo
+(`examples/gauge_demo/main.py`) shows this kit live, in its last row.
 
 ## The files
 

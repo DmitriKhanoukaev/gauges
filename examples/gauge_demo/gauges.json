@@ -129,6 +129,21 @@
           "height": 1.0
         }
       ]
+    },
+    {
+      "height": 0.3,
+      "items": [
+        {
+          "id": "led_rpm_pictures",
+          "width_weight": 1.0,
+          "height": 1.0
+        },
+        {
+          "id": "led_l_kit",
+          "width_weight": 2.0,
+          "height": 1.0
+        }
+      ]
     }
   ],
   "gauges": {
@@ -1054,6 +1069,206 @@
           ]
         }
       ]
+    },
+    "led_rpm_pictures": {
+      "type": "led",
+      "design_size": [
+        100,
+        100
+      ],
+      "min_value": 0,
+      "max_value": 8000,
+      "pictures": {
+        "map": "led_rpm_map.png",
+        "lit": "led_rpm_lit.png",
+        "off": "led_rpm_off.png",
+        "bleed": 6
+      },
+      "chains": [
+        {
+          "name": "rpm",
+          "key": [
+            255,
+            255,
+            255
+          ],
+          "count": 30,
+          "mode": "fill",
+          "order": {
+            "by": "angle",
+            "center": [
+              50,
+              50
+            ],
+            "start_angle": -135
+          }
+        },
+        {
+          "name": "alert",
+          "key": [
+            255,
+            0,
+            0
+          ],
+          "on": [
+            6500,
+            null
+          ]
+        },
+        {
+          "name": "ok",
+          "key": [
+            0,
+            255,
+            0
+          ],
+          "on": [
+            null,
+            6500
+          ]
+        }
+      ],
+      "digits": {
+        "count": 4,
+        "box": [
+          32,
+          44,
+          36,
+          13
+        ],
+        "slant": 0.08
+      },
+      "label_color": [
+        0.8,
+        1,
+        0.85,
+        1
+      ],
+      "texts": [
+        {
+          "text": "RPM",
+          "pos": [
+            50,
+            36
+          ],
+          "font_size": 6,
+          "color": [
+            0.6,
+            0.78,
+            0.64,
+            1
+          ]
+        }
+      ],
+      "face_color": [
+        0.03,
+        0.04,
+        0.035,
+        1
+      ]
+    },
+    "led_l_kit": {
+      "type": "led",
+      "design_size": [
+        200,
+        100
+      ],
+      "min_value": 0,
+      "max_value": 8000,
+      "face_image": "../../led_l_gauge/face.png",
+      "touch_image": "../../led_l_gauge/touch.png",
+      "pictures": {
+        "map": "../../led_l_gauge/map.png",
+        "lit": "../../led_l_gauge/lit.png",
+        "off": "../../led_l_gauge/off.png",
+        "bleed": 5
+      },
+      "chains": [
+        {
+          "name": "rpm",
+          "key": [
+            255,
+            255,
+            255
+          ],
+          "count": 32,
+          "mode": "fill",
+          "order": {
+            "by": "path",
+            "points": [
+              [
+                14,
+                0
+              ],
+              [
+                14,
+                80
+              ],
+              [
+                200,
+                80
+              ]
+            ]
+          }
+        },
+        {
+          "name": "shift",
+          "key": [
+            255,
+            0,
+            0
+          ],
+          "on": [
+            7000,
+            null
+          ]
+        },
+        {
+          "name": "oil",
+          "key": [
+            255,
+            0,
+            255
+          ],
+          "when": "oil_warning"
+        }
+      ],
+      "label_color": [
+        0.24,
+        1,
+        0.63,
+        1
+      ],
+      "off_opacity": 0.12,
+      "digits": {
+        "count": 4,
+        "box": [
+          32,
+          16,
+          58,
+          24
+        ],
+        "slant": 0.08
+      },
+      "texts": [
+        {
+          "text": "RPM",
+          "pos": [
+            61,
+            8
+          ],
+          "font_size": 6,
+          "color": [
+            0.5,
+            0.57,
+            0.54,
+            1
+          ]
+        }
+      ],
+      "states": {
+        "oil_warning": false
+      }
     }
   }
 }

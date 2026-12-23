@@ -18,10 +18,16 @@ All notable changes to this project are documented here. The format follows
   Python in `led_geometry`.
 - `label_font_name`: the font of the readout of every gauge.
 - The demo has a row of LED gauges.
-- `doc/led-pictures.md`: how to draw an LED gauge as pictures (a map of the segments, a lit and an off picture),
-  for LED chains that are planned, not built yet. `examples/led_l_gauge/`: a kit with every picture such a gauge
-  needs (face, map, lit, off, touch map) and its description. `tools/led_pictures.py` checks pictures with a
-  prototype of the reading; `tools/make_led_example.py` draws the examples.
+- `LedGauge` chains: several groups of LEDs, each with its own shapes, colours, off look and rule (`fill` or
+  `dot` over a range, `on` value ranges, or `when` a named state of `states`); `segments` is one chain.
+- `LedGauge` pictures: a picture per LED (`images`), or the whole gauge drawn as pictures (`pictures`: a `map` of
+  the LEDs in key colours, optional `lit` and `off` pictures, `bleed`), read once and cut into a piece per LED; the
+  LEDs are numbered by `order` (`angle`, `path`, `x`, `y`). The reading is plain Python in `led_map`.
+- `touch_image`: an LED gauge takes touches only on the opaque pixels of its touch map, so a widget in a free
+  part of it gets them. `lit` is now `{chain: [...]}`.
+- `doc/led-pictures.md`: how to draw an LED gauge as pictures. `examples/led_l_gauge/`: a kit with every picture
+  such a gauge needs (face, map, lit, off, touch map) and its description; the demo shows it.
+  `tools/led_pictures.py` previews a gauge drawn as pictures; `tools/make_led_example.py` draws the examples.
 
 ## [0.2.0] - 2026-12-06
 

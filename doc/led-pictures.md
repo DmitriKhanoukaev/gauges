@@ -1,7 +1,7 @@
 # LED gauge pictures: how to draw a gauge for `LedGauge`
 
-> Status: the contract is agreed, the code is not written yet. `tools/make_led_example.py` draws an example and
-> reads it with a prototype of the library's reading, so the contract can be checked before it is built.
+> `LedGauge` reads these pictures (`pictures`, `chains`, `touch_image`); the reading is in
+> `kivy_garden/gauges/led_map.py`. `tools/led_pictures.py` previews your pictures with the same code.
 
 An LED gauge can be drawn in any editor (Inkscape, GIMP, Photoshop, Affinity...) instead of being described by
 numbers. Its segments may then have any shape: blades, icons, letters, rings. You export up to three pictures of
@@ -82,7 +82,7 @@ switches pieces on and off.
 
 ## Check your pictures
 
-Until `LedGauge` reads pictures, `tools/led_pictures.py` reads them with a prototype of the same rules:
+`tools/led_pictures.py` reads them with the library's own code and shows what it found:
 
 ```
 python tools/led_pictures.py my_gauge.json [folder]

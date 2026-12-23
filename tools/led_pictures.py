@@ -11,18 +11,15 @@ relative to it. Writes into the preview folder (default: led_preview/):
   off picture, on the face, with the digits and texts;
 - <name>_touch.png: where the gauge takes touches, and where they pass to what is behind.
 
-Transparent parts are shown as a checkerboard. Pillow only. The reading here is a **prototype** of
-what LedGauge will do (blobs per key colour, their order, the bleed for a glow, the touch map); it
-moves into the library once the contract is settled.
+Transparent parts are shown as a checkerboard. Pillow only. The map is read by the library's own
+code (kivy_garden/gauges/led_map.py), so what you see is what LedGauge does.
 """
 
 import importlib.util
 import json
-import math
 import os
 import sys
 import time
-from collections import deque
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -30,80 +27,31 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 
-def _geometry():
-    """kivy_garden/gauges/led_geometry.py by its path: importing the package would import Kivy."""
-    path = os.path.join(ROOT, 'kivy_garden', 'gauges', 'led_geometry.py')
-    spec = importlib.util.spec_from_file_location('led_geometry', path)
+TINTS = [(90, 160, 255), (255, 120, 110), (110, 230, 140), (240, 200, 90), (200, 140, 255)]
+BACKDROP = (14, 16, 18, 255)
+
+
+# --- reading the map: the library's own code ----------------------------------------------------
+
+
+def _library_module(name):
+    """kivy_garden/gauges/<name>.py by its path: importing the package would import Kivy."""
+    path = os.path.join(ROOT, 'kivy_garden', 'gauges', f'{name}.py')
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-geometry = _geometry()
-TINTS = [(90, 160, 255), (255, 120, 110), (110, 230, 140), (240, 200, 90), (200, 140, 255)]
-BACKDROP = (14, 16, 18, 255)
-
-
-# --- reading the map -----------------------------------------------------------------------------
+led_map = _library_module('led_map')
+centroid = led_map.centroid
 
 
 def read_map(image, chains, min_area=4):
-    """{chain name: [segment, ...]}; a segment is a set of pixel indices (y * width + x). A pixel
-    belongs to a segment when its alpha is at least half; its chain is the chain of the nearest key
-    colour. Segments are the 8-connected blobs of one chain."""
-    width, height = image.size
-    pixels = image.load()
-    keys = [(chain['name'], tuple(chain['key'])) for chain in chains]
-    owner = [None] * (width * height)
-    for y in range(height):
-        for x in range(width):
-            r, g, b, a = pixels[x, y]
-            if a >= 128:
-                owner[y * width + x] = min(
-                    keys,
-                    key=lambda k: (k[1][0] - r) ** 2 + (k[1][1] - g) ** 2 + (k[1][2] - b) ** 2,
-                )[0]
-    seen = bytearray(width * height)
-    blobs = {name: [] for name, _ in keys}
-    for start, name in enumerate(owner):
-        if name is None or seen[start]:
-            continue
-        blob, queue = set(), deque([start])
-        seen[start] = 1
-        while queue:
-            i = queue.popleft()
-            blob.add(i)
-            x, y = i % width, i // width
-            for dx in (-1, 0, 1):
-                for dy in (-1, 0, 1):
-                    nx, ny = x + dx, y + dy
-                    if 0 <= nx < width and 0 <= ny < height:
-                        j = ny * width + nx
-                        if not seen[j] and owner[j] == name:
-                            seen[j] = 1
-                            queue.append(j)
-        if len(blob) >= min_area:
-            blobs[name].append(blob)
-    return blobs
-
-
-def centroid(blob, width):
-    return (sum(i % width for i in blob) / len(blob), sum(i // width for i in blob) / len(blob))
-
-
-def along_path(point, points):
-    """How far along the polyline `points` the point nearest to `point` is."""
-    best, travelled, best_at = None, 0.0, 0.0
-    for (ax, ay), (bx, by) in zip(points, points[1:]):
-        dx, dy = bx - ax, by - ay
-        length = math.hypot(dx, dy)
-        t = 0.0 if length == 0 else ((point[0] - ax) * dx + (point[1] - ay) * dy) / length**2
-        t = min(max(t, 0.0), 1.0)
-        distance = math.hypot(ax + t * dx - point[0], ay + t * dy - point[1])
-        if best is None or distance < best:
-            best, best_at = distance, travelled + t * length
-        travelled += length
-    return best_at
+    """{chain name: [segment, ...]} of a map picture, as LedGauge reads it."""
+    raster = led_map.Raster(image.size[0], image.size[1], image.tobytes())
+    keys = {chain['name']: tuple(chain['key'][:3]) for chain in chains}
+    return led_map.read_map(raster, keys, min_area)
 
 
 class Box:
@@ -115,56 +63,16 @@ class Box:
         self.sx = self.width / design_size[0]
         self.sy = self.height / design_size[1]
 
-    def to_design(self, px, py):
-        return px / self.sx, self.design[1] - py / self.sy
-
     def to_pixels(self, x, y):
         return x * self.sx, (self.design[1] - y) * self.sy
 
 
 def ordered(blobs, order, box):
-    """The blobs of a chain in the order of its rule: by angle from `start_angle` around `center`
-    (`direction` cw or ccw), along x or y (`-x`, `-y` the other way), or along a path (`points`, a
-    polyline) for a chain that turns a corner. Design units, y up."""
-    order = order or {'by': 'x'}
-
-    def key(blob):
-        x, y = box.to_design(*centroid(blob, box.width))
-        by = order['by']
-        if by == 'angle':
-            cx, cy = order['center']
-            angle = math.degrees(math.atan2(x - cx, y - cy))
-            turned = (angle - order.get('start_angle', 0)) % 360
-            return turned if order.get('direction', 'cw') == 'cw' else (360 - turned) % 360
-        if by == 'path':
-            return along_path((x, y), order['points'])
-        sign = -1 if by.startswith('-') else 1
-        return sign * (x if by.endswith('x') else y)
-
-    return sorted(blobs, key=key)
+    return led_map.order_segments(blobs, order, (box.width, box.height), box.design)
 
 
-def bleed_owner(blobs, width, height, distance):
-    """{pixel: segment number} of every pixel of a segment and of every pixel within `distance`
-    steps of one, given to the nearest segment, so a glow around a segment is part of its piece."""
-    owner = {}
-    queue = deque()
-    for number, blob in enumerate(blobs):
-        for i in blob:
-            owner[i] = number
-            queue.append((i, 0))
-    while queue:
-        i, d = queue.popleft()
-        if d == distance:
-            continue
-        x, y = i % width, i // width
-        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-            if 0 <= nx < width and 0 <= ny < height:
-                j = ny * width + nx
-                if j not in owner:
-                    owner[j] = owner[i]
-                    queue.append((j, d + 1))
-    return owner
+bleed_owner = led_map.bleed_owner
+geometry = _library_module('led_geometry')
 
 
 def touch_mask(touch, size):

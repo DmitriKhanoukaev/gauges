@@ -79,7 +79,7 @@ def test_every_control_is_well_formed_and_changes_a_shipped_gauge_validly():
     data = _shipped()
     for gauge_id, entry in data["gauges"].items():
         item = _item(data, gauge_id)
-        for field in model.fields_for(model.kind_of(entry)):
+        for field in model.fields_for_entry(entry):
             assert field["widget"] in ("number", "pair", "choice", "bool", "rgba"), field["key"]
             if field["widget"] in ("number", "pair"):
                 assert field["lo"] < field["hi"] and field["step"] > 0, field["key"]

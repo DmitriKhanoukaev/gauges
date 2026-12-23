@@ -11,7 +11,7 @@ Needle, moving-tape and LED gauge widgets for [Kivy](https://kivy.org) dashboard
 | `NeedleGauge` | A needle turning over a dial image: a round dial or half of one. |
 | `ImageTapeGauge` | A moving tape: a strip image slides under a fixed pointer, like an aircraft speed tape or a compass heading tape. |
 | `DrawnTapeGauge` | A moving tape whose ticks, numbers and colour bands are drawn from properties. No artwork needed. |
-| `LedGauge` | Fixed LED segments (an arc of them) that light up by the value, as on an electronic dashboard, with the value in drawn seven-segment digits if wanted. No artwork needed. |
+| `LedGauge` | Fixed LEDs that light up by the value, as on an electronic dashboard: drawn segments (an arc), pictures per LED, or the whole gauge drawn as pictures; several chains (a bar and status lamps); the value in drawn seven-segment digits if wanted. |
 
 All of them share the base `Gauge`: `value`, `min_value`, `max_value`, `roll_over`, a readout label, a background,
 an optional glide to a new value, a "look by value" (for example a red needle in an alarm range) and the
@@ -191,7 +191,11 @@ keeping its aspect ratio (or `stretch`ed) and placed by `anchor` and `anchor_off
 | `face_color` | transparent | Background colour of the design box when there is no picture. Neither: the gauge is transparent. |
 | `texts` | `[]` | Fixed texts in the design box, see below. |
 | `stretch` | False | Stretch the design box over the widget. |
-| `lit` | | Read only: which segments are lit, a list of booleans. |
+| `chains` | `[]` | Several groups of LEDs, each with its own shapes, colours and rule, see below. Empty: one chain, `main`, from `segments`. |
+| `states` | `{}` | Named true/false states set by your program, for chains with `when`. |
+| `pictures` | `{}` | The gauge drawn as pictures: `map`, `lit`, `off`, `bleed`, see below. |
+| `touch_image` | `""` | Touch map: the gauge takes touches only on its opaque pixels; elsewhere they reach what is behind. Empty: the whole design box. |
+| `lit` | | Read only: which LEDs are lit, `{chain name: [True/False, ...]}`. |
 
 **Segments.** Today one layout, an arc:
 
@@ -206,6 +210,20 @@ so the ring can widen along the arc. `gap` is the empty part of each step. `shap
 radius) or `block` (parallel sides). The steps split `min_value`..`max_value` evenly, and a segment lights when the
 value reaches the middle of its step.
 
+**Chains.** `chains` is a list of objects with a `name`, their shapes (one of: the keys of an arc layout as in
+`segments`; `"images": [{"lit": file, "off": file or null, "box": [x, y, w, h]}, ...]`, a picture per LED; or
+`"key": [r, g, b]`, the LEDs of that colour in the map picture, with `"order"` and an optional `"count"`), and one
+rule: `"mode": "fill"` or `"dot"` over their `"range"` (default the gauge's), `"on": [from, to]` (lit when
+`from <= value < to`, null an open end; or a list of ranges, one per LED), or `"when": "<state>"`. `color`,
+`bands` and the off look default to the gauge's. A shift lamp is `{"name": "shift", ..., "on": [7000, null]}`.
+
+**Pictures.** Draw the gauge in any editor and give `pictures`: a `map` (every LED in flat colour on transparency,
+one key colour per chain), and optionally `lit` (every LED on) and `off` (every LED off), all of one size, laid over
+the design box. The library finds the LEDs as the blobs of each key colour, numbers them by the chain's `order`
+(`angle`, `path`, `x`, `y`...) and cuts a piece per LED; `bleed` gives a glow around an LED to its piece. How to
+draw them: [doc/led-pictures.md](https://github.com/DmitriKhanoukaev/gauges/blob/main/doc/led-pictures.md); a
+complete example: [examples/led_l_gauge](https://github.com/DmitriKhanoukaev/gauges/tree/main/examples/led_l_gauge).
+
 **Digits.** `{"count": 4, "box": [x, y, width, height], "decimals": 0, "thickness": 0.16, "slant": 0, "spacing": 0.25,
 "color": [r, g, b, a]}`: `count` cells in `box`, the value aligned to the right with `decimals` decimals. The
 digits are drawn segments, not a font, and their unlit segments have the off look of the gauge. A value that does
@@ -215,13 +233,15 @@ not fit shows `-` in every cell. `color` defaults to `label_color`.
 `pos` is the centre of the text; instead, `anchor` (`left-top` ... `right-bottom`) puts it inside that corner or
 edge, moved by `offset` `[dx, dy]`. Positions and `font_size` are in design units, so texts scale with the gauge.
 
-The geometry is in `kivy_garden.gauges.led_geometry`, plain Python that can be used without a window.
+The geometry is in `kivy_garden.gauges.led_geometry` and the reading of pictures in `kivy_garden.gauges.led_map`,
+plain Python that can be used without a window.
 
 ## Artwork
 
 How to draw dials, needles and strips that fit the properties: [doc/artwork.md](https://github.com/DmitriKhanoukaev/gauges/blob/main/doc/artwork.md).
 `tools/make_art.py` generates the shipped dial and needle and the demo's speedometer and tachometer.
-Planned: an LED gauge drawn as pictures, see [doc/led-pictures.md](https://github.com/DmitriKhanoukaev/gauges/blob/main/doc/led-pictures.md).
+An LED gauge drawn as pictures: [doc/led-pictures.md](https://github.com/DmitriKhanoukaev/gauges/blob/main/doc/led-pictures.md);
+`tools/led_pictures.py my_gauge.json` previews one (the LEDs found and numbered, a few values, the touch area).
 
 ## Demo
 
@@ -238,7 +258,10 @@ coolant dial is a photo of a real gauge whose pivot is hidden under its cover (`
 tape and ribbon are worn printed scales under an index overlay (`pointer_source`), with another overlay in the
 alarm range (`pointer_ranges`). The fuel tape and the drawn coolant tape are thinner than their cells (`thickness`)
 and sit against a neighbour (`anchor`). The last row has LED gauges: a rev arc that widens, with digits; a thin
-speed arc with a red zone; a coolant gauge that lights one block (`dot`); and a fuel ring of blocks.
+speed arc with a red zone; a coolant gauge that lights one block (`dot`); and a fuel ring of blocks. Below them,
+two LED gauges drawn as pictures: a rev gauge of blades with an alert and an OK lamp, and the kit of
+`examples/led_l_gauge`, a rev gauge in three quarters of a rectangle with a SHIFT and an OIL lamp (set
+`"states": {"oil_warning": true}` in its JSON).
 
 ## Performance
 
